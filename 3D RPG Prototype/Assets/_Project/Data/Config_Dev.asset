@@ -12,8 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d06055ec972e77f4ea8507c389f0e5fe, type: 3}
   m_Name: Config_Dev
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.BalanceConfig
-  dayDuration: 3600
-  nightDuration: 1800
+  dayDuration: 300
+  nightDuration: 150
   startCivilians: 250
   startSoldiers: 50
+  characterInventorySlots: 12
+  storageSlots: 120
+  startingStorage:
+  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    amount: 500
+  - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+    amount: 1000
   baseRaidChance: 0.2

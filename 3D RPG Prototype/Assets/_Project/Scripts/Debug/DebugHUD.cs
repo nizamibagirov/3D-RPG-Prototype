@@ -18,20 +18,36 @@ public class DebugHUD : MonoBehaviour
             cycle == null || cycle.Clock == null)
             return;
 
-        GUILayout.BeginArea(new Rect(10, 10, 320, 300), GUI.skin.box);
+        var s = game.State;
+        var clock = cycle.Clock;
+
+        GUILayout.BeginArea(new Rect(10, 10, 340, 360), GUI.skin.box);
 
         // Day and Phase
-        GUILayout.Label($"Day: {game.State.day} | Phase: {game.State.phase}");
+        GUILayout.Label($"Day: {s.day} | Phase: {s.phase}");
 
         // Remaining time
-        GUILayout.Label($"Remaining: {cycle.Clock.Remaining:0}s");
+        if(clock.IsTimed)
+            GUILayout.Label($"Remaining: {cycle.Clock.Remaining:0}s");
+        else
+            GUILayout.Label("Meeting: Waiting for player skip");
 
         // Population info
-        GUILayout.Label($"People: {game.State.population.civilians} + {game.State.population.soldiers} = {game.State.population.Total}");
+        GUILayout.Label($"People: {s.population.civilians} + {s.population.soldiers} = {s.population.Total}");
 
+        // Storage: Only shows items more than 0
+        GUILayout.Space(6);
+        GUILayout.Label("Storage:");
+        foreach (var item in game.Items.All)
+        {
+            if (item == null) continue;
+            int n = s.storage.CountOf(item.id);
+            if (n > 0) GUILayout.Label($" {item.displayName}: {n}");
+        }
+
+        GUILayout.Space(8);
         // Next phase button
-        if (GUILayout.Button("Next Phase"))
-            cycle.NextPhase();
+        if (GUILayout.Button("Next Phase")) cycle.NextPhase();
 
         // Game speed buttons
         GUILayout.BeginHorizontal();

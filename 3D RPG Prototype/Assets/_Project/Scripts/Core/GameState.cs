@@ -1,16 +1,10 @@
+using NUnit.Framework;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace _3DRPGPrototype
 {
-    public enum ResourceType
-    {
-        Food,
-        Wood,
-        Iron,
-        Gold,
-        Soil
-    }
-
     [System.Serializable]
     public class PopulationState
     {
@@ -19,30 +13,12 @@ namespace _3DRPGPrototype
         public int Total => civilians + soldiers;
     }
 
-    [System.Serializable]
-    public class ResourceStock
+    /// <summary> Characters save informations (future HP, speciality etc will be added/summary>
+    [Serializable]
+    public class CharacterSave
     {
-        [UnityEngine.SerializeField]
-        int[] amounts = new int[System.Enum.GetValues(typeof(ResourceType)).Length];
-
-        public int Get(ResourceType type)
-        {
-            return amounts[(int)type];
-        }
-
-        public void Add(ResourceType type, int amount)
-        {
-            amounts[(int)type] = Mathf.Max(0, amounts[(int)type] + amount);
-        }
-
-        public bool TryRemove(ResourceType type, int amount)
-        {
-            if (amounts[(int)type] < amount)
-                return false;   //Havent enough
-
-            amounts[(int)type] -= amount;
-            return true;        //Subtracted
-        }
+        public string id;
+        public Inventory inventory;
     }
 
     [System.Serializable]
@@ -52,7 +28,19 @@ namespace _3DRPGPrototype
         public Phase phase = Phase.Morning;
         public float phaseElapsed;          //how much second passed from start of phase
         public PopulationState population = new PopulationState();
-        public ResourceStock storage = new ResourceStock();
+        public Inventory storage = new Inventory();     // storage - limit sets from GameManager
+        public List<CharacterSave> characters = new List<CharacterSave>();
         public float tonightRaidChance;
+
+        /// <summary> Returns characters inventory, creates if it is null</summary>
+        public Inventory GetCharacterInventory(string id, int slots)
+        {
+            foreach (var c in characters)
+                if (c.id == id) return c.inventory;
+
+            var created = new CharacterSave { id = id, inventory = new Inventory(slots) };
+            characters.Add(created);
+            return created.inventory;
+        }
     }
 }
