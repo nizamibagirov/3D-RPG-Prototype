@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using static UnityEditor.Progress;
 
 namespace _3DRPGPrototype
 {
@@ -113,6 +114,42 @@ namespace _3DRPGPrototype
 
             Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>Moves an item from one slot to another: if empty, move it; if the same, merge them; if different, swap their positions.</summary>
+        public static void Move(Inventory from, int fromIndex, Inventory to, int toIndex, ItemDatabase db)
+        {
+            if (from == to && fromIndex == toIndex) return;
+
+            ItemStack src = from.Get(fromIndex);
+            if (src.IsEmpty) return;
+
+            ItemStack dst = to.Get(toIndex);
+
+            if(dst.IsEmpty)
+            {
+                to.Set(toIndex, src);
+                from.Set(fromIndex, default);
+            }
+            else if (dst.itemId == src.itemId)
+            {
+                ItemData item = db.Get(src.itemId);
+                if (item == null) return;           // unknown item id (missing asset), refuse to merge
+
+                int moved = Mathf.Min(item.maxStack - dst.count, src.count);
+                if (moved <= 0) return;             // target stack already is full
+
+                dst.count += moved;                 // dst and src are copies
+                src.count -= moved;
+                to.Set(toIndex, dst);               // thats why we write them again
+                from.Set(fromIndex, src);           // if count is 0, Set makes slot default
+            }
+            else
+            {
+                to.Set(toIndex, src);               // Different items, swap
+                from.Set(fromIndex, dst);
+            }
+
         }
 
         /// <summary> For now it moves all to other inventory. In future it change to drag and drop</summary>

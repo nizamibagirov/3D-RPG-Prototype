@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace _3DRPGPrototype
@@ -13,6 +14,7 @@ namespace _3DRPGPrototype
         InputAction pointAction;
         InputAction moveAction;
         InputAction interactAction;
+        InputAction inventoryAction;
 
         void Awake()
         {
@@ -21,6 +23,7 @@ namespace _3DRPGPrototype
             pointAction = new InputAction("Point", InputActionType.Value, "<Mouse>/position");
             moveAction = new InputAction("Move", InputActionType.Button, "<Mouse>/leftButton");
             interactAction = new InputAction("Interact", InputActionType.Button, "<Mouse>/rightButton");
+            inventoryAction = new InputAction("Inventory", InputActionType.Button, "<Keyboard>/e");
         }
 
         void OnEnable()
@@ -28,19 +31,23 @@ namespace _3DRPGPrototype
             pointAction.Enable();
             moveAction.Enable();
             interactAction.Enable();
+            inventoryAction.Enable();
 
             moveAction.performed += OnMove;
             interactAction.performed += OnInteract;
+            inventoryAction.performed += OnInventory;
         }
 
         void OnDisable()
         {
             moveAction.performed -= OnMove;
             interactAction.performed -= OnInteract;
+            inventoryAction.performed -= OnInventory;
 
             pointAction.Disable();
             moveAction.Disable();
             interactAction.Disable();
+            inventoryAction.Disable();
         }
 
         void OnDestroy()
@@ -48,11 +55,12 @@ namespace _3DRPGPrototype
             pointAction.Dispose();
             moveAction.Dispose();
             interactAction.Dispose();
+            inventoryAction.Dispose();
         }
 
         void OnMove(InputAction.CallbackContext ctx)
         {
-            if (selected == null) return;
+            if (selected == null || PointerOverUI()) return;
 
             if (TryRaycast(out RaycastHit hit))
                 selected.MoveTo(hit.point);
@@ -60,7 +68,7 @@ namespace _3DRPGPrototype
 
         void OnInteract(InputAction.CallbackContext ctx)
         {
-            if (selected == null) return;
+            if (selected == null || PointerOverUI()) return;
 
             if (TryRaycast(out RaycastHit hit))
             {
@@ -68,6 +76,17 @@ namespace _3DRPGPrototype
                 if (interactable != null)
                     selected.Interact(interactable);
             }
+        }
+
+        void OnInventory(InputAction.CallbackContext ctx)
+        {
+            if (selected == null || TransferWindow.Instance == null) return;
+            TransferWindow.Instance.ToggleCharacter(selected);
+        }
+
+        bool PointerOverUI()
+        {
+            return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         }
 
         bool TryRaycast(out RaycastHit hit)

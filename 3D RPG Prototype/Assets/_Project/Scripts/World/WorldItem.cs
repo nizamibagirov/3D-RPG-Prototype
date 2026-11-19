@@ -46,7 +46,7 @@ namespace _3DRPGPrototype
 
             return new TimedJob("Collecting", 0.5f, a =>
             {
-                // HIf it doesn't all fit, the remaining part stays on the ground.
+                // If it doesn't all fit, the remaining part stays on the ground.
                 amount = a.Inventory.Add(item, amount);
                 if (amount <= 0) Destroy(gameObject);
             });

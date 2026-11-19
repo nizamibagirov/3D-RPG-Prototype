@@ -26,6 +26,8 @@ namespace _3DRPGPrototype
         public AgentState State { get; private set; } = AgentState.Idle;
         public IJob CurrentJob => job;
 
+        public string CharacterId => characterId;
+
         private void Awake()
         {
             nav = GetComponent<NavMeshAgent>();

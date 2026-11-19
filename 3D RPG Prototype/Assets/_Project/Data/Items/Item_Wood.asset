@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.ItemData
   id: wood
   displayName: Wood
-  maxStack: 99
+  maxStack: 5
   icon: {fileID: 0}
   worldColor: {r: 0.4433962, g: 0.16941082, b: 0.16941082, a: 1}
   worldPrefab: {fileID: 0}

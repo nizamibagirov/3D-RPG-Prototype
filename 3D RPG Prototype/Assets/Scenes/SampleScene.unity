@@ -260,6 +260,7 @@ GameObject:
   - component: {fileID: 238113406}
   - component: {fileID: 238113405}
   - component: {fileID: 238113409}
+  - component: {fileID: 238113410}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -333,6 +334,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.ClickController
   selected: {fileID: 788798139}
+--- !u!114 &238113410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26da2d5747b5b134f8fcc3da75ee3a8b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TransferWindow
 --- !u!1 &244600845
 GameObject:
   m_ObjectHideFlags: 0

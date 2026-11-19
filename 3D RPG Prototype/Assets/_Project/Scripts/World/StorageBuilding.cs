@@ -4,7 +4,7 @@ namespace _3DRPGPrototype
 {
     public class StorageBuilding:Interactable
     {
-        [SerializeField] float deployDuration = 2f;
+        [SerializeField] float deployDuration = 0f;
 
         void Reset()
         {
@@ -17,7 +17,7 @@ namespace _3DRPGPrototype
             return new TimedJob("Deploying to storage", deployDuration, a =>
             {
                 var gm = GameManager.Instance;
-                a.Inventory.MoveAllTo(gm.State.storage, gm.Items);
+                TransferWindow.Instance.Open(a, "Storage", gm.State.storage, a.CharacterId, a.Inventory);
             });
         }
     }
