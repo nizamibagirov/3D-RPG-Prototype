@@ -21,11 +21,20 @@ namespace _3DRPGPrototype
             if (cam == null || agent.Inventory == null) return;
 
             Vector3 screen = cam.WorldToScreenPoint(transform.position + Vector3.up * 2.4f);
-            if (screen.z < 0f) return;
+            if (screen.z < 0f) return;              // behind the camera
 
             float x = screen.x - 50f;
-            float y = Screen.height - screen.y;
+            float y = Screen.height - screen.y;     // IMGUI y starts at the top
 
+            bool selected = CharacterRoster.Instance != null && CharacterRoster.Instance.Selected == agent;
+
+            // name (yellow when selected
+            Color oldCOlor = GUI.color;
+            GUI.color = selected ? Color.yellow : Color.white;
+            GUI.Label(new Rect(x, y - 58f, 160f, 20f), agent.DisplayName);
+            GUI.color = oldCOlor;
+
+            // job progress
             if (agent.CurrentJob != null)
             {
                 GUI.Label(new Rect(x, y - 38f, 160f, 20f), agent.CurrentJob.Name);
@@ -34,7 +43,9 @@ namespace _3DRPGPrototype
                                 Texture2D.whiteTexture);
             }
 
-            // Content of inventory
+            if (!selected) return;
+
+            // inventory contents (selected character only)
             var inv = agent.Inventory;
             int line = 0;
             for (int i = 0; i < inv.Size; i++)

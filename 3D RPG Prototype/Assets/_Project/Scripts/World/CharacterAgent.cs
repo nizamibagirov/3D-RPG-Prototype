@@ -10,23 +10,27 @@ namespace _3DRPGPrototype
     [RequireComponent(typeof(NavMeshAgent))]
     public class CharacterAgent : MonoBehaviour
     {
-        [Header("ID")]
-        [SerializeField] string characterId = "hero";
+        [Header("Identity")]
+        [Tooltip("Unique save key. Two characters must never share the same id.")]
+        [SerializeField] string characterId = "worker";
+        [SerializeField] string displayName = "Worker";
 
-        [Header("Work Speed (1 = Normal, works from different speciality - lower speed")]
+        [Header("Work speed (1 = normal, off-specialty work will lower it later)")]
         public float workSpeed = 1f;
 
-        [Header("Inventory")]
-        public Inventory Inventory { get; private set; }
+        const float RepathInterval = 0.25f;
 
         NavMeshAgent nav;
         Interactable target;
         IJob job;
+        float repathTimer;
+
+        public string CharacterId => characterId;
+        public string DisplayName => string.IsNullOrEmpty(displayName) ? characterId : displayName;
+        public Inventory Inventory { get; private set; }
 
         public AgentState State { get; private set; } = AgentState.Idle;
         public IJob CurrentJob => job;
-
-        public string CharacterId => characterId;
 
         private void Awake()
         {
@@ -42,7 +46,7 @@ namespace _3DRPGPrototype
             Inventory = gm.State.GetCharacterInventory(characterId, gm.Config.characterInventorySlots);
         }
 
-        // Orders from different scripts
+        // Commands from outside
         public void MoveTo(Vector3 point)
         {
             CancelCurrent();
@@ -58,10 +62,9 @@ namespace _3DRPGPrototype
         {
             CancelCurrent();
             target = interactable;
+            repathTimer = RepathInterval;
 
-            if (NavMesh.SamplePosition(interactable.transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                nav.SetDestination(hit.position);
-
+            SetDestinationNear(interactable.transform.position);
             State = AgentState.MovingToTarget;
         }
 
@@ -77,12 +80,30 @@ namespace _3DRPGPrototype
                 case AgentState.MovingToTarget:
                     if (target == null)
                     {
+                        // target was destroyed (for example chopped by someone else)
                         StopMoving();
                         State = AgentState.Idle;
                     }
                     else if (FlatDistanceTo(target.transform.position) <= target.interactDistance)
                     {
                         StartJob();
+                    }
+                    else
+                    {
+                        repathTimer -= Time.deltaTime;
+                        if (repathTimer <= 0f)
+                        {
+                            // the target may have moved (another character), refresh the pat
+                            repathTimer = RepathInterval;
+                            SetDestinationNear(target.transform.position);
+                        }
+                        else if (HasArrived())
+                        {
+                            // reached the end of the path but still too far: give up
+                            StopMoving();
+                            target = null;
+                            State = AgentState.Idle;
+                        }
                     }
                     break;
 
@@ -98,7 +119,7 @@ namespace _3DRPGPrototype
             }
         }
 
-        // ----------- Inside helper methods -----------
+        // ----------- Helpers -----------
 
         void StartJob()
         {
@@ -108,6 +129,7 @@ namespace _3DRPGPrototype
             job = target.CreateJob(this);
             if (job == null)
             {
+                // the target had no job for this character
                 target = null;
                 State = AgentState.Idle;
                 return;
@@ -126,6 +148,13 @@ namespace _3DRPGPrototype
             State = AgentState.Idle;
         }
 
+        void SetDestinationNear(Vector3 position)
+        {
+            // the target's center can be outside the NavMesh, so use the nearest walkable point
+            if (NavMesh.SamplePosition(position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                nav.SetDestination(hit.position);
+        }
+
         void StopMoving()
         {
             if (nav.isOnNavMesh) nav.ResetPath();
@@ -139,7 +168,7 @@ namespace _3DRPGPrototype
         float FlatDistanceTo(Vector3 point)
         {
             Vector3 d = point - transform.position;
-            d.y = 0f;       //Ignore height
+            d.y = 0f;                                   // ignore height
             return d.magnitude;
         }
 

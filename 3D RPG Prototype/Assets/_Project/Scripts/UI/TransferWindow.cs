@@ -38,7 +38,7 @@ namespace _3DRPGPrototype
             }
             Instance = this;
 
-            EnsureEventSystem();
+            UIFactory.EnsureEventSystem();
             BuildUI();
             windowRoot.SetActive(false);
         }
@@ -91,7 +91,7 @@ namespace _3DRPGPrototype
                 Close();
                 return;
             }
-            Open(agent, null, null, agent.CharacterId, agent.Inventory, false);
+            Open(agent, null, null, agent.DisplayName, agent.Inventory, false);
         }
 
         public void Close()
@@ -111,7 +111,7 @@ namespace _3DRPGPrototype
 
             if (single)
             {
-                // Sağ panel bütün eni tutur
+                // The right panel takes up the full width
                 UIFactory.Anchor(titleRight.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
                                  new Vector2(16f, -52f), new Vector2(-64f, -12f));
                 UIFactory.Anchor(rightRect, new Vector2(0f, 0f), new Vector2(1f, 1f),
@@ -119,7 +119,7 @@ namespace _3DRPGPrototype
             }
             else
             {
-                // İki sütun
+                // Two columns
                 UIFactory.Anchor(titleRight.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f),
                                  new Vector2(8f, -52f), new Vector2(-64f, -12f));
                 UIFactory.Anchor(rightRect, new Vector2(0.5f, 0f), new Vector2(1f, 1f),
@@ -176,23 +176,6 @@ namespace _3DRPGPrototype
         }
 
         // ---------- Setup ------
-        void EnsureEventSystem()
-        {
-            EventSystem es = FindAnyObjectByType<EventSystem>();
-
-            if (es == null)
-            {
-                var go = new GameObject("EventSystem", typeof(EventSystem));
-                var module = go.AddComponent<InputSystemUIInputModule>();
-                module.AssignDefaultActions();
-            }
-            else if (es.GetComponent<StandaloneInputModule>() != null)
-            {
-                Destroy(es.GetComponent<StandaloneInputModule>());   // köhnə input modulu
-                var module = es.gameObject.AddComponent<InputSystemUIInputModule>();
-                module.AssignDefaultActions();
-            }
-        }
 
         void BuildUI()
         {

@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using static UnityEditor.Progress;
 
 namespace _3DRPGPrototype
 {
@@ -150,23 +149,6 @@ namespace _3DRPGPrototype
                 from.Set(fromIndex, dst);
             }
 
-        }
-
-        /// <summary> For now it moves all to other inventory. In future it change to drag and drop</summary>
-        public void MoveAllTo(Inventory target, ItemDatabase db)
-        {
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (slots[i].IsEmpty) continue;
-
-                ItemData item = db.Get(slots[i].itemId);
-                if (item == null) continue;
-
-                int left = target.Add(item, slots[i].count);
-                slots[i].count = left;
-                if (left <= 0) slots[i] = default;
-            }
-            Changed?.Invoke();
         }
     }
 }

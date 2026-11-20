@@ -5,10 +5,10 @@ using UnityEngine.InputSystem;
 namespace _3DRPGPrototype
 {
 
-    /// <summary>Reads mouse clicks and gives order to selected character</summary>
+    /// <summary>Reads mouse/keyboard input and sends commands to the selected character.</summary>
     public class ClickController : MonoBehaviour
     {
-        [SerializeField] CharacterAgent selected;
+        [SerializeField] CharacterRoster roster;
 
         Camera cam;
         InputAction pointAction;
@@ -58,30 +58,32 @@ namespace _3DRPGPrototype
             inventoryAction.Dispose();
         }
 
+        CharacterAgent Selected => roster != null ? roster.Selected : null;
+
         void OnMove(InputAction.CallbackContext ctx)
         {
-            if (selected == null || PointerOverUI()) return;
+            if (Selected == null || PointerOverUI()) return;
 
             if (TryRaycast(out RaycastHit hit))
-                selected.MoveTo(hit.point);
+                Selected.MoveTo(hit.point);
         }
 
         void OnInteract(InputAction.CallbackContext ctx)
         {
-            if (selected == null || PointerOverUI()) return;
+            if (Selected == null || PointerOverUI()) return;
 
             if (TryRaycast(out RaycastHit hit))
             {
                 Interactable interactable = hit.collider.GetComponentInParent<Interactable>();
                 if (interactable != null)
-                    selected.Interact(interactable);
+                    Selected.Interact(interactable);
             }
         }
 
         void OnInventory(InputAction.CallbackContext ctx)
         {
-            if (selected == null || TransferWindow.Instance == null) return;
-            TransferWindow.Instance.ToggleCharacter(selected);
+            if (Selected == null || TransferWindow.Instance == null) return;
+            TransferWindow.Instance.ToggleCharacter(Selected);
         }
 
         bool PointerOverUI()

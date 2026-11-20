@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
 namespace _3DRPGPrototype
 {
@@ -62,6 +64,24 @@ namespace _3DRPGPrototype
             text.color = color;
             text.raycastTarget = false;          // It should not receive the mouse event from the slots.
             return text;
+        }
+
+        /// <summary>Makes sure the scene has exactly one EventSystem that uses the new Input System.</summary>
+        public static void EnsureEventSystem()
+        {
+            EventSystem es = Object.FindAnyObjectByType<EventSystem>();
+
+            // Case 1: no EventSystem in the scene, create one
+            if (es == null)
+                es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+
+            // Case 2: the old Input Manager module throws errors with the new Input System
+            var legacy = es.GetComponent<StandaloneInputModule>();
+            if (legacy != null) Object.Destroy(legacy);
+
+            // Case 3: make sure the Input System module exists (also covers "no module at all")
+            if (es.GetComponent<InputSystemUIInputModule>() == null)
+                es.gameObject.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
     }
 }
