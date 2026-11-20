@@ -25,7 +25,8 @@ namespace _3DRPGPrototype
 
             // instant job: open both inventories as soon as the characters are close enough
             return new TimedJob("Trade", 0f, a =>
-                TransferWindow.Instance.Open(a, self.DisplayName, self.Inventory, a.DisplayName, a.Inventory));
+                TransferWindow.Instance.Open(a, self.DisplayName, self.Inventory, a.DisplayName, a.Inventory,
+                                            counterpart: transform, maxDistance: interactDistance + 1f));
         }
     }
 }

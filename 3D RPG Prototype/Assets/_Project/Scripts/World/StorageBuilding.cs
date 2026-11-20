@@ -17,7 +17,8 @@ namespace _3DRPGPrototype
             return new TimedJob("Deploying to storage", deployDuration, a =>
             {
                 var gm = GameManager.Instance;
-                TransferWindow.Instance.Open(a, "Storage", gm.State.storage, a.DisplayName, a.Inventory);
+                TransferWindow.Instance.Open(a, "Storage", gm.State.storage, a.DisplayName, a.Inventory,
+                                             counterpart: transform, maxDistance: interactDistance + 1f);
             });
         }
     }

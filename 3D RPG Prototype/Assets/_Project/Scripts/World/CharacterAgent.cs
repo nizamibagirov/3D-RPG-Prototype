@@ -108,6 +108,16 @@ namespace _3DRPGPrototype
                     break;
 
                 case AgentState.Working:
+
+                    // the target may be destroyed by someone else (for example the tree was already chopped)
+                    if (target == null)
+                    {
+                        job.Cancel();
+                        job = null;
+                        State = AgentState.Idle;
+                        break;
+                    }
+
                     job.Tick(Time.deltaTime);
                     if(job.IsDone)
                     {

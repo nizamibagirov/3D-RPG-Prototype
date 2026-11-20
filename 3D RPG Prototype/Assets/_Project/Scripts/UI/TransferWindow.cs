@@ -29,6 +29,9 @@ namespace _3DRPGPrototype
 
         ItemDatabase Items => GameManager.Instance.Items;
 
+        Transform counterpart;     // the other party (storage building or other character)
+        float maxDistance;         // close the window when the owner gets farther than this
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -61,15 +64,25 @@ namespace _3DRPGPrototype
             // Close the window if the player gives another command to the character
             if (closeWhenOwnerBusy && owner != null && owner.State != AgentState.Idle)
                 Close();
+
+            // Close when the owner and the other party drift apart
+            if (owner != null && counterpart != null && maxDistance > 0f)
+            {
+                Vector3 d = counterpart.position - owner.transform.position;
+                d.y = 0f;
+                if (d.magnitude > maxDistance) Close();
+            }
         }
 
         // ------------ Open-Close ----------------
         ///<summary>It displays two inventories. If `invA` is null, only the right side is visible.</summary>
-        public void Open(CharacterAgent agent, string titleA, Inventory invA,
-                         string titleB, Inventory invB, bool closeWhenBusy = true)
+        public void Open(CharacterAgent agent, string titleA, Inventory invA, string titleB, Inventory invB, 
+                         bool closeWhenBusy = true, Transform counterpart = null, float maxDistance = 0f)
         {
             owner = agent;
             closeWhenOwnerBusy = closeWhenBusy;
+            this.counterpart = counterpart;
+            this.maxDistance = maxDistance;
 
             ApplyLayout(invA == null);
             leftPanel.gameObject.SetActive(invA != null);
@@ -101,6 +114,8 @@ namespace _3DRPGPrototype
             ghost.SetActive(false);
             windowRoot.SetActive(false);
             owner = null;
+            counterpart = null;
+            maxDistance = 0f;
         }
 
         void ApplyLayout(bool single)

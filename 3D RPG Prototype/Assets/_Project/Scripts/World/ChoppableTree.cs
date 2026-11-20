@@ -13,6 +13,8 @@ namespace _3DRPGPrototype
         [SerializeField] float scatterRadius = 1.8f;
         [SerializeField] float dropY = 0.25f;
 
+        bool chopped;   // protects against a second character finishing in the same frame
+
         void Reset()
         {
             displayName = "Wood";
@@ -28,6 +30,9 @@ namespace _3DRPGPrototype
 
             return new TimedJob("Collecting wood", chopDuration, a =>
             {
+                if (chopped) return;
+                chopped = true;
+
                 Vector3 center = transform.position;
 
                 for(int i = 0; i < dropCount; i++)
