@@ -1,7 +1,9 @@
+using System;
 using UnityEngine;
 
 namespace _3DRPGPrototype
 {
+    /// <summary>Owns the one GameState and the data assets. Runs before other scripts.</summary>
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
     {
@@ -9,9 +11,11 @@ namespace _3DRPGPrototype
 
         [SerializeField] BalanceConfig config;
         [SerializeField] ItemDatabase itemDatabase;
+        [SerializeField] TaskDatabase taskDatabase;
 
         public BalanceConfig Config => config;
         public ItemDatabase Items => itemDatabase;
+        public TaskDatabase Tasks => taskDatabase;
         public GameState State { get; private set; }
 
         private void Awake()
@@ -30,19 +34,31 @@ namespace _3DRPGPrototype
                 return;
             }
 
-            State = new GameState();
-            State.population.civilians = config.startCivilians;
-            State.population.soldiers = config.startSoldiers;
-            State.tonightRaidChance = config.baseRaidChance;
-            State.storage = new Inventory(config.storageSlots);
-
-            if(config.startingStorage != null)
-            {
-                foreach (var entry in config.startingStorage)
-                    if (entry.item != null) State.storage.Add(entry.item, entry.amount);
-            }
+            State = CreateNewState();
         }
 
+        GameState CreateNewState()
+        {
+            var state = new GameState();
+
+            state.population.civilians = config.startCivilians;
+            state.population.soldiers = config.startSoldiers;
+            state.tonightRaidChance = config.baseRaidChance;
+            state.prosperity = config.startProsperity;
+
+            state.storage = new Inventory(config.storageSlots);
+            if (config.startingStorage != null)
+            {
+                foreach (ItemAmount entry in config.startingStorage)
+                {
+                    if (entry.item != null) state.storage.Add(entry.item, entry.amount);
+                }
+            }
+
+            return state;
+        }
+
+        /// <summary>Replaces the whole state (used by loading later).</summary>
         public void SetState(GameState state)
         {
             State = state;

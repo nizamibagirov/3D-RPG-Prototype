@@ -9,8 +9,9 @@ namespace _3DRPGPrototype
     public class PopulationState
     {
         public int civilians;
+        public int conscripts;      // drafted but not yet equipped (used in a later)
         public int soldiers;
-        public int Total => civilians + soldiers;
+        public int Total => civilians + conscripts + soldiers;
     }
 
     /// <summary> Characters save informations (future HP, speciality etc will be added/summary>
@@ -21,16 +22,42 @@ namespace _3DRPGPrototype
         public Inventory inventory;
     }
 
-    [System.Serializable]
+    /// <summary>One step of a task after generation. Values are resolved and saved here.</summary>
+    [Serializable]
+    public class ObjectiveProgress
+    {
+        public ObjectiveType type;
+        public string itemId;       // resolved when the task was generated
+        public int amount;          // target amount
+        public int baseline;        // stock when this step became active
+    }
+
+    /// <summary>Runtime progress of one task. Only ids and numbers, so it saves cleanly.</summary>
+    [Serializable]
+    public class TaskProgress
+    {
+        public string taskId;
+        public List<ObjectiveProgress> objectives = new List<ObjectiveProgress>();
+        public int objectiveIndex;      // the active step
+        public bool completed;
+    }
+
+    /// <summary>The whole saveable game state. ONE shared object: everyone holds a reference to it.</summary>
+    [Serializable]
     public class GameState
     {
         public int day = 1;
         public Phase phase = Phase.Morning;
         public float phaseElapsed;          //how much second passed from start of phase
         public PopulationState population = new PopulationState();
-        public Inventory storage = new Inventory();     // storage - limit sets from GameManager
+        public Inventory storage;            // storage - limit sets from GameManager
         public List<CharacterSave> characters = new List<CharacterSave>();
         public float tonightRaidChance;
+        public float prosperity;             // 0..100, village wellbeing
+
+        // tasks
+        public int tasksDay;                 // the day the tasks were generated for
+        public List<TaskProgress> dailyTasks = new List<TaskProgress>();
 
         /// <summary> Returns characters inventory, creates if it is null</summary>
         public Inventory GetCharacterInventory(string id, int slots)

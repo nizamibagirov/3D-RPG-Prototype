@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace _3DRPGPrototype
 {
+    /// <summary>One slot content. A struct, so it is copied by value: call Set to write changes back.</summary>
     [Serializable]
     public struct ItemStack
     {
@@ -12,87 +13,88 @@ namespace _3DRPGPrototype
         public bool IsEmpty => count <= 0 || string.IsNullOrEmpty(itemId);
     }
 
+    /// <summary>A fixed-size list of slots. Used by the storage and by every character.</summary>
     [Serializable]
     public class Inventory
     {
         [SerializeField] ItemStack[] slots;
 
-        /// <summary> It invokes when inventory changed (For Refreshing UI)</summary>
+        /// <summary>Raised once after every completed change.</summary>
         public event Action Changed;
 
-        public Inventory() : this(0) {}
+        public int Size => slots.Length;
 
         public Inventory (int size)
         {
             slots = new ItemStack[size];
         }
 
-        public int Size => slots != null ? slots.Length : 0;
-
         public ItemStack Get(int index) => slots[index];
 
         public void Set(int index, ItemStack stack)
         {
-            if (stack.count <= 0) stack = default;
-            slots[index] = stack;
-            Changed?.Invoke();
+            SetSilently(index, stack);
+            NotifyChanged();
         }
 
-        /// <summary> Adds item. Returns remainder</summary>
-        public int Add(ItemData item, int amount)
+        // ---------- Queries ----------
+
+        /// <summary>Total amount of an item over all slots.</summary>
+        public int CountOf(string itemId)
         {
-            if (item == null || amount <= 0) return amount;
-
-            int remaining = amount;
-
-            // Fill same stacks
-            for (int i = 0; i < slots.Length && remaining > 0; i++)
+            int total = 0;
+            for (int i = 0; i < slots.Length; i++)
             {
-                if (slots[i].IsEmpty || slots[i].itemId != item.id) continue;
-
-                int space = item.maxStack - slots[i].count;
-                if (space <= 0) continue;
-
-                int moved = Mathf.Min(space, remaining);
-                slots[i].count += moved;
-                remaining -= moved;
+                if (!slots[i].IsEmpty && slots[i].itemId == itemId) total += slots[i].count;
             }
-
-            //Rests fill in free slots
-            for (int i = 0; i < slots.Length && remaining > 0; i++)
-            {
-                if (!slots[i].IsEmpty) continue;
-
-                int moved = Mathf.Min(item.maxStack, remaining);
-                slots[i] = new ItemStack { itemId = item.id, count = moved };
-                remaining -= moved;
-            }
-
-            if (remaining != amount) Changed?.Invoke();
-            return remaining;
+            return total;
         }
 
-        /// <summary> How much free space have for this item</summary>
+        /// <summary>How many more units of this item fit into the inventory.</summary>
         public int FreeSpaceFor(ItemData item)
         {
             int space = 0;
             for (int i = 0; i < slots.Length; i++)
             {
-                if (slots[i].IsEmpty)
-                    space += item.maxStack;
-                else if (slots[i].itemId == item.id)
-                    space += Mathf.Max(0, item.maxStack - slots[i].count);
+                if (slots[i].IsEmpty) space += item.maxStack;
+                else if (slots[i].itemId == item.id) space += item.maxStack - slots[i].count;
             }
             return space;
         }
 
-        public int CountOf(string itemId)
+        // ---------- Changes ----------
+
+        /// <summary>Adds items: fills existing stacks first, then empty slots. Returns the leftover that did not fit.</summary>
+        public int Add(ItemData item, int amount)
         {
-            int total = 0;
-            for (int i = 0; i < slots.Length; i++)
-                if (!slots[i].IsEmpty && slots[i].itemId == itemId)
-                    total += slots[i].count;
-            return total;
+            if (item == null || amount <= 0) return amount;
+
+            int left = amount;
+
+            // Fill same stacks
+            for (int i = 0; i < slots.Length && left > 0; i++)
+            {
+                if (slots[i].IsEmpty || slots[i].itemId != item.id) continue;
+
+                int moved = Mathf.Min(item.maxStack - slots[i].count, left);
+                if (moved <= 0) continue;
+
+                slots[i].count += moved;
+                left -= moved;
+            }
+
+            //Rests fill in free slots
+            for (int i = 0; i < slots.Length && left > 0; i++)
+            {
+                if (!slots[i].IsEmpty) continue;
+
+                int moved = Mathf.Min(item.maxStack, left);
+                slots[i] = new ItemStack { itemId = item.id, count = moved };
+                left -= moved;
+            }
+
+            if (left != amount) Changed?.Invoke();
+            return left;
         }
 
         /// <summary> Subtract if is enough and returns true, otherwise return false and nothing change</summary>
@@ -101,17 +103,19 @@ namespace _3DRPGPrototype
             if (amount <= 0) return true;
             if (CountOf(itemId) < amount) return false;
 
-            int remaining = amount;
-            for (int i = slots.Length - 1; i >= 0 && remaining > 0; i--)
+            int left = amount;
+            for (int i = slots.Length - 1; i >= 0 && left > 0; i--)
             {
                 if (slots[i].IsEmpty || slots[i].itemId != itemId) continue;
 
-                int taken = Mathf.Min(slots[i].count, remaining);
+                int taken = Mathf.Min(slots[i].count, left);
                 slots[i].count -= taken;
+                left -= taken;
+
                 if (slots[i].count <= 0) slots[i] = default;
             }
 
-            Changed?.Invoke();
+            NotifyChanged();
             return true;
         }
 
@@ -127,8 +131,8 @@ namespace _3DRPGPrototype
 
             if(dst.IsEmpty)
             {
-                to.Set(toIndex, src);
-                from.Set(fromIndex, default);
+                to.SetSilently(toIndex, src);
+                from.SetSilently(fromIndex, default);
             }
             else if (dst.itemId == src.itemId)
             {
@@ -140,15 +144,31 @@ namespace _3DRPGPrototype
 
                 dst.count += moved;                 // dst and src are copies
                 src.count -= moved;
-                to.Set(toIndex, dst);               // thats why we write them again
-                from.Set(fromIndex, src);           // if count is 0, Set makes slot default
+                to.SetSilently(toIndex, dst);               // thats why we write them again
+                from.SetSilently(fromIndex, src);           // if count is 0, Set makes slot default
             }
             else
             {
-                to.Set(toIndex, src);               // Different items, swap
-                from.Set(fromIndex, dst);
+                to.SetSilently(toIndex, src);               // Different items, swap
+                from.SetSilently(fromIndex, dst);
             }
 
+            // notify once, after both slots are final
+            to.NotifyChanged();
+            if (from != to) from.NotifyChanged();
+        }
+
+        // ---------- Internals ----------
+
+        void SetSilently(int index, ItemStack stack)
+        {
+            if (stack.count <= 0) stack = default;
+            slots[index] = stack;
+        }
+
+        void NotifyChanged()
+        {
+            Changed?.Invoke();
         }
     }
 }

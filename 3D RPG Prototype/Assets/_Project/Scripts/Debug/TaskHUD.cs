@@ -1,0 +1,50 @@
+using UnityEngine;
+using _3DRPGPrototype;
+
+/// <summary>Temporary IMGUI panel that lists today's tasks. Replaced by real UI later.</summary>
+public class TaskHUD : MonoBehaviour
+{
+    GameManager game;
+
+    void Awake()
+    {
+        game = GetComponent<GameManager>();
+    }
+
+    void OnGUI()
+    {
+        if (game == null || game.State == null || game.Tasks == null) return;
+
+        GameState state = game.State;
+
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 340), GUI.skin.box);
+
+        GUILayout.Label($"Daily tasks (day {state.day})");
+
+        foreach (TaskProgress progress in state.dailyTasks)
+        {
+            TaskData data = game.Tasks.Get(progress.taskId);
+            string title = data != null ? data.title : progress.taskId;
+            string hint = data != null && data.recommendedSpecialty != Specialty.None
+                ? $"  (best: {data.recommendedSpecialty})"
+                : "";
+
+            GUILayout.Label($"{(progress.completed ? "[x]" : "[ ]")} {title}{hint}");
+
+            if (!progress.completed)
+            {
+                ObjectiveProgress active = progress.objectives[progress.objectiveIndex];
+                int current = TaskEvaluator.GetProgress(state, active);
+
+                GUILayout.Label($"      step {progress.objectiveIndex + 1}/{progress.objectives.Count}: " +
+                                $"{TaskEvaluator.Describe(active, game.Items)} ({current}/{active.amount})");
+            }
+        }
+
+        GUILayout.Space(8);
+        GUILayout.Label($"Prosperity: {state.prosperity:0.#} / 100");
+        GUILayout.Label($"Raid chance tonight: {state.tonightRaidChance:P0}");
+
+        GUILayout.EndArea();
+    }
+}

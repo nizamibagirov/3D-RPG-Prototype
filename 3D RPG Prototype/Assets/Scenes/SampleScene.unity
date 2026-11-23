@@ -246,7 +246,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.StorageBuilding
   displayName: Storage
   interactDistance: 3.5
-  deployDuration: 2
+  deployDuration: 0
 --- !u!1 &238113404
 GameObject:
   m_ObjectHideFlags: 0
@@ -1771,7 +1771,7 @@ GameObject:
   - component: {fileID: 1895306706}
   - component: {fileID: 1895306705}
   m_Layer: 0
-  m_Name: Dyplomat
+  m_Name: Diplomat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1815,8 +1815,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff933067b8336764bbbc76f4ce9491d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CharacterAgent
-  characterId: dyplomat
-  displayName: Dyplomat
+  characterId: diplomat
+  displayName: Diplomat
   workSpeed: 1
 --- !u!195 &1895306708
 NavMeshAgent:
