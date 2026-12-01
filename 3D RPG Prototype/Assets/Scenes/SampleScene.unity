@@ -263,6 +263,11 @@ GameObject:
   - component: {fileID: 238113410}
   - component: {fileID: 238113412}
   - component: {fileID: 238113411}
+  - component: {fileID: 238113416}
+  - component: {fileID: 238113415}
+  - component: {fileID: 238113414}
+  - component: {fileID: 238113413}
+  - component: {fileID: 238113417}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -308,6 +313,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.GameManager
   config: {fileID: 11400000, guid: 15bb63c9fe948074ea8f3285dfc7f6b7, type: 2}
   itemDatabase: {fileID: 11400000, guid: cf727cb66b87f5d40bfa854aeb0048e0, type: 2}
+  taskDatabase: {fileID: 11400000, guid: 24943fa888dd9354b9dd526a0c08aecf, type: 2}
 --- !u!4 &238113408
 Transform:
   m_ObjectHideFlags: 0
@@ -377,6 +383,68 @@ MonoBehaviour:
   - {fileID: 788798139}
   - {fileID: 1895306707}
   - {fileID: 1781977857}
+--- !u!114 &238113413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 379e649f72e0771448b33cf105acaa17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DebugCheats
+--- !u!114 &238113414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0ca6472b8f21de40bfd877225955a32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TaskHUD
+--- !u!114 &238113415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b235a8c15755d3c4688a467ba7561652, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.ProsperityManager
+--- !u!114 &238113416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08f5d5e05c602b04dbcc0e34f55aaa2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskManager
+--- !u!114 &238113417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f0d945bf6cf434e8c44b1086af84f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.MessageFeed
+  lifetime: 4
+  maxVisible: 5
 --- !u!1 &244600845
 GameObject:
   m_ObjectHideFlags: 0
@@ -1093,6 +1161,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CharacterAgent
   characterId: worker
   displayName: Worker
+  specialty: 1
   workSpeed: 1
 --- !u!114 &788798140
 MonoBehaviour:
@@ -1490,6 +1559,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CharacterAgent
   characterId: engineer
   displayName: Engineer
+  specialty: 3
   workSpeed: 1
 --- !u!195 &1781977858
 NavMeshAgent:
@@ -1817,6 +1887,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CharacterAgent
   characterId: diplomat
   displayName: Diplomat
+  specialty: 2
   workSpeed: 1
 --- !u!195 &1895306708
 NavMeshAgent:

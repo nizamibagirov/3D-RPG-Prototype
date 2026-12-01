@@ -6,6 +6,7 @@ namespace _3DRPGPrototype
     public interface IJob
     {
         string Name { get; }
+        JobKind Kind { get; }       // what kind of work this is (specialties give bonuses per kind)
         float Progress { get; }     // 0..1
         bool IsDone { get; }
 

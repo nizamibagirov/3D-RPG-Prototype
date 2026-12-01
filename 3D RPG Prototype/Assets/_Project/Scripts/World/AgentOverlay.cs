@@ -28,18 +28,24 @@ namespace _3DRPGPrototype
 
             bool selected = CharacterRoster.Instance != null && CharacterRoster.Instance.Selected == agent;
 
-            // name (yellow when selected
+            // name and specialty (yellow when selected)
+            string title = agent.CharacterSpecialty == Specialty.None
+                ? agent.DisplayName
+                : $"{agent.DisplayName} [{agent.CharacterSpecialty}]";
+
             Color oldCOlor = GUI.color;
             GUI.color = selected ? Color.yellow : Color.white;
-            GUI.Label(new Rect(x, y - 58f, 160f, 20f), agent.DisplayName);
+            GUI.Label(new Rect(x, y - 58f, 220f, 20f), title);
             GUI.color = oldCOlor;
 
-            // job progress
-            if (agent.CurrentJob != null)
+            // job progress and the current speed multiplier
+            IJob job = agent.CurrentJob;
+            if (job != null)
             {
-                GUI.Label(new Rect(x, y - 38f, 160f, 20f), agent.CurrentJob.Name);
+                float speed = agent.SpeedFor(job.Kind);
+                GUI.Label(new Rect(x, y - 38f, 220f, 20f), $"{job.Name}  x{speed:0.##}");
                 GUI.Box(new Rect(x, y - 16f, 100f, 12f), GUIContent.none);
-                GUI.DrawTexture(new Rect(x + 1f, y - 15f, 98f * agent.CurrentJob.Progress, 10f),
+                GUI.DrawTexture(new Rect(x + 1f, y - 15f, 98f * job.Progress, 10f),
                                 Texture2D.whiteTexture);
             }
 

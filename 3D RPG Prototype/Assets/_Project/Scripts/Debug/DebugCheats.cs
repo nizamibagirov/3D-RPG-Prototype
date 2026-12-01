@@ -20,8 +20,8 @@ public class DebugCheats : MonoBehaviour
 
         foreach (ItemData item in game.Items.All)
         {
-            if (GUILayout.Button($"+10 {item.displayName}"))
-                game.State.storage.Add(item, 10);
+            if (GUILayout.Button($"+2 {item.displayName}"))
+                game.State.storage.Add(item, 2);
         }
 
         GUILayout.EndArea();

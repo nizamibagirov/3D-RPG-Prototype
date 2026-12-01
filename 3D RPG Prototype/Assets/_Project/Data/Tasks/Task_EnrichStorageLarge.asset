@@ -12,12 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b03325bb4b5302479b3dffcfba6c039, type: 3}
   m_Name: Task_EnrichStorageLarge
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskData
-  id: 
-  title: 
+  id: Task_EnrichStorageLarge
+  title: Enrich the storage (large)
   description: 
   scope: 0
   availability: 0
-  recommendedSpecialty: 0
-  workload: 5
+  recommendedSpecialty: 1
+  workload: 10
   weight: 1
-  objectives: []
+  objectives:
+  - type: 0
+    itemSource: 1
+    item: {fileID: 0}
+    candidates:
+    - {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+    - {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    - {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    amount: 25

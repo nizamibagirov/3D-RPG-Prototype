@@ -84,6 +84,7 @@ namespace _3DRPGPrototype
             }
 
             Debug.Log($"[Tasks] Day {state.day}: {state.dailyTasks.Count} tasks, workload {used}/{budget:0.#}");
+            GameMessages.Show($"Day {state.day}: {state.dailyTasks.Count} tasks assigned");
         }
 
         void AddTask(TaskData data)
@@ -206,16 +207,21 @@ namespace _3DRPGPrototype
 
                     progress.objectiveIndex++;
 
+                    TaskData data = game.Tasks.Get(progress.taskId);
+                    string title = data != null ? data.title : progress.taskId;
+
                     if (progress.objectiveIndex >= progress.objectives.Count)
                     {
                         progress.completed = true;
-                        TaskData data = game.Tasks.Get(progress.taskId);
-                        Debug.Log($"[Tasks] Completed: {(data != null ? data.title : progress.taskId)}");
+                        Debug.Log($"[Tasks] Completed: {title}");
+                        GameMessages.Show($"Task completed: {title}", MessageKind.Success);
                     }
                     else
                     {
                         // the next step starts counting from the current situation
-                        TaskEvaluator.Activate(State, progress.objectives[progress.objectiveIndex]);
+                        ObjectiveProgress next = progress.objectives[progress.objectiveIndex];
+                        TaskEvaluator.Activate(State, next);
+                        GameMessages.Show($"{title}: next step - {TaskEvaluator.Describe(next, game.Items)}");
                     }
                 }
             }

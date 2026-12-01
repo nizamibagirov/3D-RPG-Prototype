@@ -40,7 +40,7 @@ namespace _3DRPGPrototype
         {
             if (agent.Inventory.FreeSpaceFor(item) <= 0)
             {
-                Debug.Log("Inventory isnt enough.");
+                GameMessages.Show($"{agent.DisplayName}: inventory is full", MessageKind.Warning);
                 return null;
             }
 
@@ -48,8 +48,13 @@ namespace _3DRPGPrototype
             {
                 // If it doesn't all fit, the remaining part stays on the ground.
                 amount = a.Inventory.Add(item, amount);
-                if (amount <= 0) Destroy(gameObject);
-            });
+
+                if (amount <= 0) 
+                    Destroy(gameObject);
+                else
+                    GameMessages.Show($"{a.DisplayName}: inventory is full, {amount} {item.displayName} left on the ground",
+                                      MessageKind.Warning);
+            }, JobKind.Carry);
         }
     }
 }

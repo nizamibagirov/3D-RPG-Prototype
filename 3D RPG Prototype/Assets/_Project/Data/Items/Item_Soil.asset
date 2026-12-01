@@ -18,3 +18,5 @@ MonoBehaviour:
   icon: {fileID: 0}
   worldColor: {r: 0.3773585, g: 0.23317908, b: 0.23317908, a: 1}
   worldPrefab: {fileID: 0}
+  desiredStock: 100
+  countsForProsperity: 0

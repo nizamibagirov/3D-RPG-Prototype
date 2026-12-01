@@ -64,6 +64,14 @@ namespace _3DRPGPrototype
             Debug.Log($"[Prosperity] Evening: tasks {(allDone ? "done" : "FAILED")} ({taskChange:+0.#;-0.#}), " +
                       $"shortage -{shortagePenalty:0.#} -> prosperity {State.prosperity:0.#}, " +
                       $"raid chance tonight = {State.tonightRaidChance:P0}");
+
+            if (allDone)
+                GameMessages.Show("All daily tasks are done.", MessageKind.Success);
+            else
+                GameMessages.Show("Daily tasks unfinished: prosperity falls.", MessageKind.Warning);
+
+            GameMessages.Show($"Prosperity {State.prosperity:0}, raid chance tonight {State.tonightRaidChance:P0}",
+                              State.tonightRaidChance > Cfg.baseRaidChance ? MessageKind.Warning : MessageKind.Info);
         }
 
         /// <summary>Average shortage (0 = everything in stock, 1 = everything missing) of tracked items.</summary>

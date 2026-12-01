@@ -13,14 +13,16 @@ namespace _3DRPGPrototype
         CharacterAgent agent;
 
         public string Name { get; }
+        public JobKind Kind { get; }
         public bool IsDone { get; private set; }
         public float Progress => duration > 0f ? Mathf.Clamp01(elapsed / duration) : 1f;
 
-        public TimedJob(string name, float duration, Action<CharacterAgent> onComplete)
+        public TimedJob(string name, float duration, Action<CharacterAgent> onComplete, JobKind kind = JobKind.None)
         {
             Name = name;
             this.duration = duration;
             this.onComplete = onComplete;
+            Kind = kind;
         }
 
         public void Begin(CharacterAgent agent)
@@ -33,8 +35,8 @@ namespace _3DRPGPrototype
         {
             if (IsDone) return;
 
-            // workSpeed: later will be modified
-            elapsed += deltaTime * agent.workSpeed;
+            // the speed depends on the character and on the kind of job (specialty bonus)
+            elapsed += deltaTime * agent.SpeedFor(Kind);
 
             if (elapsed >= duration)
             {

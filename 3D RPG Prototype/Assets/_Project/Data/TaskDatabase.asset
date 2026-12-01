@@ -12,4 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d1828130ecf83f42a94890fb7164ec2, type: 3}
   m_Name: TaskDatabase
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskDatabase
-  tasks: []
+  tasks:
+  - {fileID: 11400000, guid: 6585ee79ed8f21f4e8fa3d91a8f5c079, type: 2}
+  - {fileID: 11400000, guid: 2a4fdc8692e387942b6e041dbd0b9e1d, type: 2}
+  - {fileID: 11400000, guid: b8485422eb1198243911f99fe88fce4e, type: 2}

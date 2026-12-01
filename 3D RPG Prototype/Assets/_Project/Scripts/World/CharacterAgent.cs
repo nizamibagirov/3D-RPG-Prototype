@@ -1,4 +1,3 @@
-using Mono.Cecil;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -14,8 +13,10 @@ namespace _3DRPGPrototype
         [Tooltip("Unique save key. Two characters must never share the same id.")]
         [SerializeField] string characterId = "worker";
         [SerializeField] string displayName = "Worker";
+        [Tooltip("Gives speed bonuses for some kinds of jobs. The numbers are in BalanceConfig")]
+        [SerializeField] Specialty specialty = Specialty.None;
 
-        [Header("Work speed (1 = normal, off-specialty work will lower it later)")]
+        [Header("Base work speed (1 = normal). The specialty multiplier is applied on top of it.")]
         public float workSpeed = 1f;
 
         const float RepathInterval = 0.25f;
@@ -27,6 +28,7 @@ namespace _3DRPGPrototype
 
         public string CharacterId => characterId;
         public string DisplayName => string.IsNullOrEmpty(displayName) ? characterId : displayName;
+        public Specialty CharacterSpecialty => specialty;
         public Inventory Inventory { get; private set; }
 
         public AgentState State { get; private set; } = AgentState.Idle;
@@ -44,6 +46,14 @@ namespace _3DRPGPrototype
             }
 
             Inventory = gm.State.GetCharacterInventory(characterId, gm.Config.characterInventorySlots);
+        }
+
+        /// <summary>Work speed for a kind of job: base speed times the specialty multiplier from the config.</summary>
+        public float SpeedFor(JobKind kind)
+        {
+            var gm = GameManager.Instance;
+            float multiplier = gm != null && gm.Config != null ? gm.Config.SpeedMultiplier(specialty, kind) : 1f;
+            return workSpeed * multiplier;
         }
 
         // Commands from outside

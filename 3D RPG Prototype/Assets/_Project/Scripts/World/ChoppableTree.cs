@@ -43,7 +43,7 @@ namespace _3DRPGPrototype
                 }
 
                 Destroy(gameObject);
-            });
+            }, JobKind.Gather);
         }
     }
 }
