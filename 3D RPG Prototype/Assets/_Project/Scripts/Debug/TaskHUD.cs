@@ -5,10 +5,12 @@ using _3DRPGPrototype;
 public class TaskHUD : MonoBehaviour
 {
     GameManager game;
+    BuildingManager buildings;
 
     void Awake()
     {
         game = GetComponent<GameManager>();
+        buildings = GetComponent<BuildingManager>();
     }
 
     void OnGUI()
@@ -17,7 +19,7 @@ public class TaskHUD : MonoBehaviour
 
         GameState state = game.State;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 340), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 350), GUI.skin.box);
 
         GUILayout.Label($"Daily tasks (day {state.day})");
 
@@ -44,6 +46,12 @@ public class TaskHUD : MonoBehaviour
         GUILayout.Space(8);
         GUILayout.Label($"Prosperity: {state.prosperity:0.#} / 100");
         GUILayout.Label($"Raid chance tonight: {state.tonightRaidChance:P0}");
+
+        if (buildings != null && buildings.HouseCount > 0)
+        {
+            GUILayout.Label($"Housing: {state.population.Total} people / {buildings.HousingCapacity} places" +
+                            $"  (broken buildings: {buildings.BrokenCount})");
+        }
 
         GUILayout.EndArea();
     }

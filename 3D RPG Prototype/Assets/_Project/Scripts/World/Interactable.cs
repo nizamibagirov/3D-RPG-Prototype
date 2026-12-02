@@ -10,5 +10,14 @@ namespace _3DRPGPrototype
 
         /// <summary> Create a job for this character. If there is no job, return null. </summary>
         public abstract IJob CreateJob(CharacterAgent agent);
+
+        /// <summary>
+        /// Text shown near the cursor while the mouse is over this object (rich text is allowed).
+        /// viewer is the selected character (can be null).
+        /// </summary>
+        public virtual string GetHoverText(CharacterAgent viewer)
+        {
+            return displayName;
+        }
     }
 }

@@ -56,6 +56,13 @@ namespace _3DRPGPrototype
             return workSpeed * multiplier;
         }
 
+        /// <summary>Material cost multiplier for a kind of job (for example an engineer repairs cheaper).</summary>
+        public float CostFor(JobKind kind)
+        {
+            var gm = GameManager.Instance;
+            return gm != null && gm.Config != null ? gm.Config.CostMultiplier(specialty, kind) : 1f;
+        }
+
         // Commands from outside
         public void MoveTo(Vector3 point)
         {

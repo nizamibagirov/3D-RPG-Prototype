@@ -14,6 +14,10 @@ namespace _3DRPGPrototype
                     int gain = state.storage.CountOf(objective.itemId) - objective.baseline;
                     return Mathf.Clamp(gain, 0, objective.amount);
 
+                case ObjectiveType.RepairBuildings:
+                    int repaired = state.buildingsRepaired - objective.baseline;
+                    return Mathf.Clamp(repaired, 0, objective.amount);
+
                 default:
                     return 0;
             }
@@ -32,6 +36,10 @@ namespace _3DRPGPrototype
                 case ObjectiveType.StorageGain:
                     objective.baseline = state.storage.CountOf(objective.itemId);
                     break;
+
+                case ObjectiveType.RepairBuildings:
+                    objective.baseline = state.buildingsRepaired;
+                    break;
             }
         }
 
@@ -43,6 +51,9 @@ namespace _3DRPGPrototype
                     ItemData item = items.Get(objective.itemId);
                     string itemName = item != null ? item.displayName : objective.itemId;
                     return $"Add {objective.amount} {itemName} to the storage";
+
+                case ObjectiveType.RepairBuildings:
+                    return $"Repair {objective.amount} damaged building(s)";
 
                 default:
                     return objective.type.ToString();

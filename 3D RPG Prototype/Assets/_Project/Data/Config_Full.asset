@@ -17,3 +17,39 @@ MonoBehaviour:
   startCivilians: 250
   startSoldiers: 50
   baseRaidChance: 0.2
+  maxRaidChance: 0.8
+  startProsperity: 80
+  prosperityComfort: 80
+  maxShortagePenalty: 8
+  taskDoneBonus: 2
+  taskFailPenalty: 5
+  raidLossPenalty: 10
+  raidHeldBonus: 3
+  minProductionMultiplier: 0.5
+  characterInventorySlots: 12
+  storageSlots: 120
+  startingStorage: []
+  dailyWorkloadFraction: 0.65
+  workPointsPerCharacter: 10
+  dailyWearChance: 0
+  specialtyBonuses:
+  - specialty: 1
+    kind: 1
+    speedMultiplier: 1.5
+    costMultiplier: 1
+  - specialty: 1
+    kind: 2
+    speedMultiplier: 1.25
+    costMultiplier: 1
+  - specialty: 3
+    kind: 3
+    speedMultiplier: 1.5
+    costMultiplier: 0.8
+  - specialty: 3
+    kind: 4
+    speedMultiplier: 1.25
+    costMultiplier: 1
+  - specialty: 2
+    kind: 5
+    speedMultiplier: 1.5
+    costMultiplier: 1

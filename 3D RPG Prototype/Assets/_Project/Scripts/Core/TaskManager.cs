@@ -103,6 +103,10 @@ namespace _3DRPGPrototype
             {
                 case TaskAvailability.Always:
                     return true;
+
+                case TaskAvailability.HasBrokenBuilding:
+                    return State.CountBroken() > 0;
+
                 default:
                     return false;
             }
@@ -114,6 +118,9 @@ namespace _3DRPGPrototype
 
             foreach (ObjectiveTemplate template in task.objectives)
             {
+                // only storage objectives need an item; other types ignore the item fields
+                if (template.type != ObjectiveType.StorageGain) continue;
+
                 if (template.itemSource == ItemSource.Fixed && template.item == null) return false;
 
                 if (template.itemSource == ItemSource.Scarcest)
@@ -155,6 +162,17 @@ namespace _3DRPGPrototype
 
         ObjectiveProgress Resolve(ObjectiveTemplate template)
         {
+            // objectives without an item: the amount is limited by what is actually broken right now
+            if (template.type == ObjectiveType.RepairBuildings)
+            {
+                return new ObjectiveProgress
+                {
+                    type = template.type,
+                    itemId = "",
+                    amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, State.CountBroken()))
+                };
+            }
+
             ItemData item = template.itemSource == ItemSource.Scarcest
                 ? FindScarcest(template.candidates)
                 : template.item;

@@ -16,6 +16,11 @@ namespace _3DRPGPrototype
         InputAction interactAction;
         InputAction inventoryAction;
 
+        /// <summary>The interactable under the mouse (null when over UI or over nothing).</summary>
+        public Interactable Hovered { get; private set; }
+
+        public Vector2 PointerPosition => pointAction.ReadValue<Vector2>();
+
         void Awake()
         {
             cam = Camera.main;
@@ -56,6 +61,16 @@ namespace _3DRPGPrototype
             moveAction.Dispose();
             interactAction.Dispose();
             inventoryAction.Dispose();
+        }
+
+        // finds what is under the mouse every frame (used by the hover tooltip)
+        void Update()
+        {
+            Hovered = null;
+            if (cam == null || PointerOverUI()) return;
+
+            if (TryRaycast(out RaycastHit hit))
+                Hovered = hit.collider.GetComponentInParent<Interactable>();
         }
 
         CharacterAgent Selected => roster != null ? roster.Selected : null;

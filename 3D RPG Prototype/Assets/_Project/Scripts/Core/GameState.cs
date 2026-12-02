@@ -21,6 +21,16 @@ namespace _3DRPGPrototype
         public Inventory inventory;
     }
 
+    public enum BuildingCondition { Intact, Broken}
+
+    /// <summary>Saved condition of one building (addressed by the building id).</summary>
+    [Serializable]
+    public class BuildingSave
+    {
+        public string id;
+        public BuildingCondition condition;
+    }
+
     /// <summary>One step of a task after generation. Values are resolved and saved here.</summary>
     [Serializable]
     public class ObjectiveProgress
@@ -58,6 +68,10 @@ namespace _3DRPGPrototype
         public int tasksDay;                 // the day the tasks were generated for
         public List<TaskProgress> dailyTasks = new List<TaskProgress>();
 
+        // buildings
+        public List<BuildingSave> buildings = new List<BuildingSave>();
+        public int buildingsRepaired;    // total repairs so far (repair tasks count the difference
+
         /// <summary> Returns characters inventory, creates if it is null</summary>
         public Inventory GetCharacterInventory(string id, int slots)
         {
@@ -67,6 +81,25 @@ namespace _3DRPGPrototype
             var created = new CharacterSave { id = id, inventory = new Inventory(slots) };
             characters.Add(created);
             return created.inventory;
+        }
+
+        /// <summary>Returns the saved condition of a building, creates an intact one on first use.</summary>
+        public BuildingSave GetBuilding(string id)
+        {
+            foreach (var b in buildings)
+                if (b.id == id) return b;
+
+            var created = new BuildingSave { id = id, condition = BuildingCondition.Intact };
+            buildings.Add(created);
+            return created;
+        }
+
+        public int CountBroken()
+        {
+            int count = 0;
+            foreach (var b in buildings)
+                if (b.condition == BuildingCondition.Broken) count++;
+            return count;
         }
     }
 }

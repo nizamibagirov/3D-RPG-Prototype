@@ -60,6 +60,9 @@ namespace _3DRPGPrototype
         [Range(0.1f, 1f)] public float dailyWorkloadFraction = 0.65f;
         [Min(1)] public float workPointsPerCharacter = 10f;
 
+        [Header("Buildings")]
+        [Range(0f, 1f)] public float dailyWearChance = 0.1f;    // chance that one intact building breaks at the start of a day
+
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>
         {
