@@ -36,6 +36,9 @@ namespace _3DRPGPrototype
 
         public int BrokenCount => game != null && game.State != null ? game.State.CountBroken() : 0;
 
+        /// <summary>How many people have no housing right now (0 when there are no houses at all).</summary>
+        public int Homeless => game != null && game.State != null ? CurrentHomeless() : 0;
+
         void Start()
         {
             game = GetComponent<GameManager>();

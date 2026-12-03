@@ -10,6 +10,14 @@ namespace _3DRPGPrototype
         [Min(1)] public int amount;
     }
 
+    /// <summary>What civilians produce: items per civilian per day (before the prosperity multiplier).</summary>
+    [System.Serializable]
+    public class ProductionRule
+    {
+        public ItemData item;
+        [Min(0f)] public float perCivilianPerDay = 0.1f;
+    }
+
     /// <summary>One row of the specialty table: how a specialty changes one kind of job.</summary>
     [System.Serializable]
     public class SpecialtyBonus
@@ -62,6 +70,16 @@ namespace _3DRPGPrototype
 
         [Header("Buildings")]
         [Range(0f, 1f)] public float dailyWearChance = 0.1f;    // chance that one intact building breaks at the start of a day
+
+        [Header("Economy:")]
+        [Tooltip("The item the whole population eats every day")]
+        public ItemData foodItem;
+        [Min(0f)] public float foodPerPersonPerDay = 1f;        // civilians + conscripts + soldiers all eat
+        public ProductionRule[] production;
+
+        [Header("Prosperity penalties")]
+        public float maxStarvationPenalty = 15f;        // when the food is completely missing
+        public float maxHomelessPenalty = 6f;           // when everybody is homeless
 
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>

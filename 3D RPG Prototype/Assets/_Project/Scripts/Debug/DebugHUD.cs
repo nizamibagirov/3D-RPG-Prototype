@@ -33,7 +33,7 @@ public class DebugHUD : MonoBehaviour
             GUILayout.Label("Meeting: Waiting for player skip");
 
         // Population info
-        GUILayout.Label($"People: {s.population.civilians} + {s.population.soldiers} = {s.population.Total}");
+        GUILayout.Label($"People: {s.population.civilians} + {s.population.conscripts} + {s.population.soldiers} = {s.population.Total}");
 
         // Storage: Only shows items more than 0
         GUILayout.Space(6);

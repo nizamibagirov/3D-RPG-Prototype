@@ -215,6 +215,9 @@ namespace _3DRPGPrototype
         /// <summary>Advances every unfinished task whose active step is satisfied.</summary>
         void Refresh()
         {
+            // tasks are closed after the evening check: night production or eating must not complete them
+            if (State.phase != Phase.Morning && State.phase != Phase.Day) return;
+
             foreach (TaskProgress progress in State.dailyTasks)
             {
                 // advance through the chain while the active step is satisfied
