@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b03325bb4b5302479b3dffcfba6c039, type: 3}
+  m_Name: Task_TrainSoldiers
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskData
+  id: Task_TrainSoldiers
+  title: Train soldiers
+  description: 
+  scope: 0
+  availability: 2
+  recommendedSpecialty: 0
+  workload: 6
+  weight: 2
+  objectives:
+  - type: 2
+    itemSource: 0
+    item: {fileID: 0}
+    candidates: []
+    amount: 3

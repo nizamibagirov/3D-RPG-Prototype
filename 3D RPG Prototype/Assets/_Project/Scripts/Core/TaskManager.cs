@@ -107,6 +107,9 @@ namespace _3DRPGPrototype
                 case TaskAvailability.HasBrokenBuilding:
                     return State.CountBroken() > 0;
 
+                case TaskAvailability.HasConscripts:
+                    return State.population.conscripts > 0;
+
                 default:
                     return false;
             }
@@ -170,6 +173,16 @@ namespace _3DRPGPrototype
                     type = template.type,
                     itemId = "",
                     amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, State.CountBroken()))
+                };
+            }
+
+            if (template.type == ObjectiveType.TrainSoldiers)
+            {
+                return new ObjectiveProgress
+                {
+                    type = template.type,
+                    itemId = "",
+                    amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, State.population.conscripts))
                 };
             }
 

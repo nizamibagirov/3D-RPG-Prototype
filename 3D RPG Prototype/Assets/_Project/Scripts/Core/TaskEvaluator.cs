@@ -18,6 +18,10 @@ namespace _3DRPGPrototype
                     int repaired = state.buildingsRepaired - objective.baseline;
                     return Mathf.Clamp(repaired, 0, objective.amount);
 
+                case ObjectiveType.TrainSoldiers:
+                    int trained = state.soldiersTrained - objective.baseline;
+                    return Mathf.Clamp(trained, 0, objective.amount);
+
                 default:
                     return 0;
             }
@@ -40,6 +44,10 @@ namespace _3DRPGPrototype
                 case ObjectiveType.RepairBuildings:
                     objective.baseline = state.buildingsRepaired;
                     break;
+
+                case ObjectiveType.TrainSoldiers:
+                    objective.baseline = state.soldiersTrained;
+                    break;
             }
         }
 
@@ -54,6 +62,9 @@ namespace _3DRPGPrototype
 
                 case ObjectiveType.RepairBuildings:
                     return $"Repair {objective.amount} damaged building(s)";
+
+                case ObjectiveType.TrainSoldiers:
+                    return $"Train {objective.amount} conscript(s) into soldiers";
 
                 default:
                     return objective.type.ToString();

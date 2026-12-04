@@ -70,7 +70,8 @@ namespace _3DRPGPrototype
 
         // buildings
         public List<BuildingSave> buildings = new List<BuildingSave>();
-        public int buildingsRepaired;    // total repairs so far (repair tasks count the difference
+        public int buildingsRepaired;    // total repairs so far (repair tasks count the difference)
+        public int soldiersTrained;      // total soldiers trained so far (training tasks count the difference)
 
         /// <summary> Returns characters inventory, creates if it is null</summary>
         public Inventory GetCharacterInventory(string id, int slots)
