@@ -79,6 +79,12 @@ namespace _3DRPGPrototype
         public int desertersReturned;   // counters for tasks (they count the difference)
         public int settlersArrived;
 
+        // night raids
+        public int raidEnemies;         // enemies coming tonight (0 = no raid pending)
+        public int raidsRepelled;
+        public int raidsLost;
+        public int soldiersLost;
+
         public void ChangeUnrest(float delta)
         {
             unrest = Mathf.Clamp(unrest + delta, 0f, 100f);

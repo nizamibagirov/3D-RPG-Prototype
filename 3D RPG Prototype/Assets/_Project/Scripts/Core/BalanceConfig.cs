@@ -50,6 +50,22 @@ namespace _3DRPGPrototype
         [Header("Raids")]
         [Range(0f, 1f)] public float baseRaidChance = 0.2f;      // chance when the village is comfortable
         [Range(0f, 1f)] public float maxRaidChance = 0.8f;       // chance when prosperity is 0
+        [Min(1)] public int raidBaseEnemies = 15;                // enemies on day 1
+        [Min(0f)] public float raidEnemiesPerDay = 2f;           // growth per day
+        [Range(0f, 0.9f)] public float raidEnemyVariance = 0.25f; // random +- 25% of the enemy count
+        [Min(1f)] public float raidArrivalSeconds = 20f;          // seconds after nightfall until the fight
+
+        [Header("Battle")]
+        [Range(0.01f, 0.5f)] public float killRate = 0.12f;      // share of the enemy killed per round (per unit)
+        [Min(0.1f)] public float soldierPower = 1f;
+        [Min(0.1f)] public float enemyPower = 1f;
+        [Range(0f, 0.9f)] public float battleRandomness = 0.3f;  // random +-30% per round
+
+        [Header("Lost raid")]
+        [Range(0f, 1f)] public float lootFraction = 0.4f;       // share of every stored item (scaled by surviving raiders)
+        [Range(0f, 1f)] public float raidCivilianLossFraction = 0.05f;
+        [Min(0)] public int maxBuildingsDamaged = 3;
+
 
         [Header("Prosperity")]
         [Range(0f, 100f)] public float startProsperity = 80f;

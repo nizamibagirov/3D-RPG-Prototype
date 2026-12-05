@@ -3,6 +3,7 @@ using _3DRPGPrototype;
 
 /// <summary>Temporary test buttons: add items straight into the storage.</summary>
 /// <summary>Temporary test buttons: add items straight into the storage, break buildings, change the unrest.</summary>
+/// <summary>Temporary test buttons: add items straight into the storage, break buildings, change the unrest, raids.</summary>
 public class DebugCheats : MonoBehaviour
 {
     GameManager game;
@@ -18,7 +19,7 @@ public class DebugCheats : MonoBehaviour
     {
         if (game == null || game.State == null || game.Items == null) return;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 380), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 440), GUI.skin.box);
         GUILayout.Label("Cheats: add to storage");
 
         foreach (ItemData item in game.Items.All)
@@ -51,6 +52,16 @@ public class DebugCheats : MonoBehaviour
             pop.conscripts -= count;
             game.State.deserters += count;
         }
+
+        // raids: press it in the Evening (the chance is recalculated at the start of the evening), then Next Phase
+        if (GUILayout.Button("Raid tonight (100%)"))
+            game.State.tonightRaidChance = 1f;
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Soldiers +10")) game.State.population.soldiers += 10;
+        if (GUILayout.Button("Soldiers -10"))
+            game.State.population.soldiers = Mathf.Max(0, game.State.population.soldiers - 10);
+        GUILayout.EndHorizontal();
 
         GUILayout.EndArea();
     }

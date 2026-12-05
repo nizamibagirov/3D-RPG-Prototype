@@ -55,7 +55,7 @@ namespace _3DRPGPrototype
             }
 
             // buildings are placed in the scene for now (spawned ones will register themselves later)
-            buildings = FindObjectsByType<RepairableBuilding>(FindObjectsSortMode.None);
+            buildings = FindObjectsByType<RepairableBuilding>();
 
             lastHomeless = CurrentHomeless();
 

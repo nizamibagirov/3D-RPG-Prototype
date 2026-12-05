@@ -16,6 +16,10 @@ namespace _3DRPGPrototype
         InputAction interactAction;
         InputAction inventoryAction;
 
+        // Is the pointer over UI? Calculated once per frame in Update, because
+        // EventSystem.IsPointerOverGameObject() must not be called inside input callbacks.
+        bool pointerOverUI;
+
         /// <summary>The interactable under the mouse (null when over UI or over nothing).</summary>
         public Interactable Hovered { get; private set; }
 
@@ -66,8 +70,10 @@ namespace _3DRPGPrototype
         // finds what is under the mouse every frame (used by the hover tooltip)
         void Update()
         {
+            pointerOverUI = CheckPointerOverUI();
+
             Hovered = null;
-            if (cam == null || PointerOverUI()) return;
+            if (cam == null || pointerOverUI) return;
 
             if (TryRaycast(out RaycastHit hit))
                 Hovered = hit.collider.GetComponentInParent<Interactable>();
@@ -77,7 +83,7 @@ namespace _3DRPGPrototype
 
         void OnMove(InputAction.CallbackContext ctx)
         {
-            if (Selected == null || PointerOverUI()) return;
+            if (Selected == null || pointerOverUI) return;
 
             if (TryRaycast(out RaycastHit hit))
                 Selected.MoveTo(hit.point);
@@ -85,7 +91,7 @@ namespace _3DRPGPrototype
 
         void OnInteract(InputAction.CallbackContext ctx)
         {
-            if (Selected == null || PointerOverUI()) return;
+            if (Selected == null || pointerOverUI) return;
 
             if (TryRaycast(out RaycastHit hit))
             {
@@ -101,7 +107,8 @@ namespace _3DRPGPrototype
             TransferWindow.Instance.ToggleCharacter(Selected);
         }
 
-        bool PointerOverUI()
+        // only call this from Update, never from an input callback
+        bool CheckPointerOverUI()
         {
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()
                 || OrderWindow.PointerOver;

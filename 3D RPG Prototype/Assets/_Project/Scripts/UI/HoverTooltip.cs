@@ -11,7 +11,7 @@ namespace _3DRPGPrototype
 
         void Awake()
         {
-            if (click == null) click = FindFirstObjectByType<ClickController>();
+            if (click == null) click = FindAnyObjectByType<ClickController>();
         }
 
         void OnGUI()
@@ -35,7 +35,8 @@ namespace _3DRPGPrototype
             }
 
             var content = new GUIContent(text);
-            float width = Mathf.Min(300f, style.CalcSize(content).x);
+            // a little extra room: bold rich text is drawn slightly wider than CalcSize measures
+            float width = Mathf.Min(300f, style.CalcSize(content).x + 12f);
             float height = style.CalcHeight(content, width);
 
             Vector2 mouse = click.PointerPosition;

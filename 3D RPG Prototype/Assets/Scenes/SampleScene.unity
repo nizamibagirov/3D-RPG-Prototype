@@ -275,6 +275,7 @@ GameObject:
   - component: {fileID: 238113420}
   - component: {fileID: 238113423}
   - component: {fileID: 238113424}
+  - component: {fileID: 238113425}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -537,6 +538,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5283d0d85a8677e418426dd7be1449bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.UnrestManager
+--- !u!114 &238113425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 255510214fb18c2419afe4accf67a8ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.NightManager
 --- !u!1 &244600845
 GameObject:
   m_ObjectHideFlags: 0
