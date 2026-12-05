@@ -22,6 +22,15 @@ namespace _3DRPGPrototype
                     int trained = state.soldiersTrained - objective.baseline;
                     return Mathf.Clamp(trained, 0, objective.amount);
 
+                case ObjectiveType.CalmUnrest:
+                    return Mathf.Clamp(objective.baseline - Mathf.RoundToInt(state.unrest), 0, objective.amount);
+
+                case ObjectiveType.ReturnDeserters:
+                    return Mathf.Clamp(state.desertersReturned - objective.baseline, 0, objective.amount);
+
+                case ObjectiveType.GainSettlers:
+                    return Mathf.Clamp(state.settlersArrived - objective.baseline, 0, objective.amount);
+
                 default:
                     return 0;
             }
@@ -48,6 +57,17 @@ namespace _3DRPGPrototype
                 case ObjectiveType.TrainSoldiers:
                     objective.baseline = state.soldiersTrained;
                     break;
+                case ObjectiveType.CalmUnrest:
+                    objective.baseline = Mathf.RoundToInt(state.unrest);
+                    break;
+
+                case ObjectiveType.ReturnDeserters:
+                    objective.baseline = state.desertersReturned;
+                    break;
+
+                case ObjectiveType.GainSettlers:
+                    objective.baseline = state.settlersArrived;
+                    break;
             }
         }
 
@@ -65,6 +85,15 @@ namespace _3DRPGPrototype
 
                 case ObjectiveType.TrainSoldiers:
                     return $"Train {objective.amount} conscript(s) into soldiers";
+
+                case ObjectiveType.CalmUnrest:
+                    return $"Lower the unrest by {objective.amount}";
+
+                case ObjectiveType.ReturnDeserters:
+                    return $"Bring back {objective.amount} deserter(s)";
+
+                case ObjectiveType.GainSettlers:
+                    return $"Settle {objective.amount} newcomers in the village";
 
                 default:
                     return objective.type.ToString();

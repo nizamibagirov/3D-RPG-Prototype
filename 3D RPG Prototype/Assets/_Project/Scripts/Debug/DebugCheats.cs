@@ -2,6 +2,7 @@ using UnityEngine;
 using _3DRPGPrototype;
 
 /// <summary>Temporary test buttons: add items straight into the storage.</summary>
+/// <summary>Temporary test buttons: add items straight into the storage, break buildings, change the unrest.</summary>
 public class DebugCheats : MonoBehaviour
 {
     GameManager game;
@@ -17,7 +18,7 @@ public class DebugCheats : MonoBehaviour
     {
         if (game == null || game.State == null || game.Items == null) return;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 330), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 380), GUI.skin.box);
         GUILayout.Label("Cheats: add to storage");
 
         foreach (ItemData item in game.Items.All)
@@ -37,6 +38,19 @@ public class DebugCheats : MonoBehaviour
 
         if (buildings != null && GUILayout.Button("Break random building"))
             buildings.BreakRandom();
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Unrest +20")) game.State.ChangeUnrest(20f);
+        if (GUILayout.Button("Unrest -20")) game.State.ChangeUnrest(-20f);
+        GUILayout.EndHorizontal();
+
+        if (GUILayout.Button("Make 2 conscripts desert"))
+        {
+            PopulationState pop = game.State.population;
+            int count = Mathf.Min(2, pop.conscripts);
+            pop.conscripts -= count;
+            game.State.deserters += count;
+        }
 
         GUILayout.EndArea();
     }

@@ -73,6 +73,17 @@ namespace _3DRPGPrototype
         public int buildingsRepaired;    // total repairs so far (repair tasks count the difference)
         public int soldiersTrained;      // total soldiers trained so far (training tasks count the difference)
 
+        // unrest and diplomacy
+        public float unrest;            // 0..100, how close the people are to a revolt
+        public int deserters;           // conscripts who ran away and wait to be found
+        public int desertersReturned;   // counters for tasks (they count the difference)
+        public int settlersArrived;
+
+        public void ChangeUnrest(float delta)
+        {
+            unrest = Mathf.Clamp(unrest + delta, 0f, 100f);
+        }
+
         /// <summary> Returns characters inventory, creates if it is null</summary>
         public Inventory GetCharacterInventory(string id, int slots)
         {

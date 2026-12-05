@@ -63,6 +63,13 @@ namespace _3DRPGPrototype
             return gm != null && gm.Config != null ? gm.Config.CostMultiplier(specialty, kind) : 1f;
         }
 
+        /// <summary>Success chance bonus for a kind of job (for example a diplomat persuades better).</summary>
+        public float ChanceBonusFor(JobKind kind)
+        {
+            var gm = GameManager.Instance;
+            return gm != null && gm.Config != null ? gm.Config.ChanceBonus(specialty, kind) : 0f;
+        }
+
         // Commands from outside
         public void MoveTo(Vector3 point)
         {

@@ -30,6 +30,9 @@ namespace _3DRPGPrototype
 
         [Tooltip("Material cost multiplier (0.8 = 20% cheaper). Used by repair and crafting later")]
         [Min(0.1f)] public float costMultiplier = 1f;
+
+        [Tooltip("Added to the success chance of this kind of job (0.3 = +30 percentage points). Used by talks")]
+        [Range(0f, 1f)] public float chanceBonus = 0f;
     }
 
     /// <summary>All balance numbers in one asset, so tuning never needs code changes.</summary>
@@ -81,6 +84,20 @@ namespace _3DRPGPrototype
         public float maxStarvationPenalty = 15f;        // when the food is completely missing
         public float maxHomelessPenalty = 6f;           // when everybody is homeless
 
+        [Header("Unrest")]
+        [Range(0f, 100f)] public float startUnrest = 10f;
+        [Tooltip("Daily unrest growth when the prosperity is 0 (it is smaller when the prosperity is higher")]
+        public float maxDailyUnrestGain = 12f;
+        [Tooltip("Daily unrest decrease while the prosperity is at or above the comfort level")]
+        public float dailyUnrestDecay = 3f;
+        [Tooltip("Daily chance that conscripts desert when the unrest is 100 (scaled by the current unrest")]
+        [Range(0f, 1f)] public float maxDesertionChance = 0.5f;
+        [Range(0f, 100f)] public float calmTaskThreshold = 40f;     // from this unrest the "calm the people" task can appear
+        [Range(0f, 100f)] public float revoltThreshold = 90f;
+        [Range(0f, 1f)] public float revoltCivilianLossFraction = 0.05f;
+        public float revoltProsperityPenalty = 10f;
+        [Range(0f, 100f)] public float unrestAfterRevolt = 50f;
+
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>
         {
@@ -88,7 +105,7 @@ namespace _3DRPGPrototype
             new SpecialtyBonus { specialty = Specialty.Worker,   kind = JobKind.Carry,  speedMultiplier = 1.25f },
             new SpecialtyBonus { specialty = Specialty.Engineer, kind = JobKind.Repair, speedMultiplier = 1.5f, costMultiplier = 0.8f },
             new SpecialtyBonus { specialty = Specialty.Engineer, kind = JobKind.Craft,  speedMultiplier = 1.25f },
-            new SpecialtyBonus { specialty = Specialty.Diplomat, kind = JobKind.Talk,   speedMultiplier = 1.5f },
+            new SpecialtyBonus { specialty = Specialty.Diplomat, kind = JobKind.Talk,   speedMultiplier = 1.5f, chanceBonus = 0.3f },
         };
 
         /// <summary>Speed multiplier for a specialty doing a kind of job (1 when no row matches)</summary>
@@ -103,6 +120,13 @@ namespace _3DRPGPrototype
         {
             SpecialtyBonus row = FindBonus(specialty, kind);
             return row != null ? row.costMultiplier : 1f;
+        }
+
+        /// <summary>Success chance bonus for a specialty doing a kind of job (0 when no row matches).</summary>
+        public float ChanceBonus(Specialty specialty, JobKind kind)
+        {
+            SpecialtyBonus row = FindBonus(specialty, kind);
+            return row != null ? row.chanceBonus : 0f;
         }
 
         SpecialtyBonus FindBonus(Specialty specialty, JobKind kind)

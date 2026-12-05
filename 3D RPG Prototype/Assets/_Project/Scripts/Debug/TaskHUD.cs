@@ -45,6 +45,7 @@ public class TaskHUD : MonoBehaviour
 
         GUILayout.Space(8);
         GUILayout.Label($"Prosperity: {state.prosperity:0.#} / 100");
+        GUILayout.Label($"Unrest: {state.unrest:0.#} / 100  |  Deserters: {state.deserters}");
         GUILayout.Label($"Raid chance tonight: {state.tonightRaidChance:P0}");
 
         if (buildings != null && buildings.HouseCount > 0)

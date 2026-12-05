@@ -39,6 +39,11 @@ namespace _3DRPGPrototype
         /// <summary>How many people have no housing right now (0 when there are no houses at all).</summary>
         public int Homeless => game != null && game.State != null ? CurrentHomeless() : 0;
 
+        /// <summary>Free places in the houses (0 when there are no houses or nobody can be added).</summary>
+        public int FreeHousing => game != null && game.State != null && HouseCount > 0
+            ? Mathf.Max(0, HousingCapacity - game.State.population.Total)
+            : 0;
+
         void Start()
         {
             game = GetComponent<GameManager>();

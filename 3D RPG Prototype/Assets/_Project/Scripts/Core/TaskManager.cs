@@ -8,6 +8,7 @@ namespace _3DRPGPrototype
     public class TaskManager : MonoBehaviour
     {
         GameManager game;
+        BuildingManager buildings;
 
         GameState State => game.State;
 
@@ -110,6 +111,15 @@ namespace _3DRPGPrototype
                 case TaskAvailability.HasConscripts:
                     return State.population.conscripts > 0;
 
+                case TaskAvailability.HasUnrest:
+                    return State.unrest >= game.Config.calmTaskThreshold;
+
+                case TaskAvailability.HasDeserters:
+                    return State.deserters > 0;
+
+                case TaskAvailability.HasFreeHousing:
+                    return buildings != null && buildings.FreeHousing > 0;
+
                 default:
                     return false;
             }
@@ -165,24 +175,34 @@ namespace _3DRPGPrototype
 
         ObjectiveProgress Resolve(ObjectiveTemplate template)
         {
-            // objectives without an item: the amount is limited by what is actually broken right now
-            if (template.type == ObjectiveType.RepairBuildings)
+            // objectives without an item: the amount is limited by what actually exists right now
+            int cap = -1;
+            switch (template.type)
             {
-                return new ObjectiveProgress
-                {
-                    type = template.type,
-                    itemId = "",
-                    amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, State.CountBroken()))
-                };
+                case ObjectiveType.RepairBuildings:
+                    cap = State.CountBroken();
+                    break;
+                case ObjectiveType.TrainSoldiers:
+                    cap = State.population.conscripts;
+                    break;
+                case ObjectiveType.CalmUnrest:
+                    cap = Mathf.RoundToInt(State.unrest);
+                    break;
+                case ObjectiveType.ReturnDeserters:
+                    cap = State.deserters;
+                    break;
+                case ObjectiveType.GainSettlers:
+                    cap = buildings != null ? buildings.FreeHousing : 0;
+                    break;
             }
 
-            if (template.type == ObjectiveType.TrainSoldiers)
+            if (cap >= 0)
             {
                 return new ObjectiveProgress
                 {
                     type = template.type,
                     itemId = "",
-                    amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, State.population.conscripts))
+                    amount = Mathf.Clamp(template.amount, 1, Mathf.Max(1, cap))
                 };
             }
 

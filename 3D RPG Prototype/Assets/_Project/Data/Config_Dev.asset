@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.BalanceConfig
   dayDuration: 300
   nightDuration: 150
-  startCivilians: 250
+  startCivilians: 200
   startSoldiers: 50
   baseRaidChance: 0.2
   maxRaidChance: 0.8
@@ -51,24 +51,38 @@ MonoBehaviour:
     perCivilianPerDay: 0.1
   maxStarvationPenalty: 15
   maxHomelessPenalty: 6
+  startUnrest: 10
+  maxDailyUnrestGain: 12
+  dailyUnrestDecay: 3
+  maxDesertionChance: 0.5
+  calmTaskThreshold: 40
+  revoltThreshold: 90
+  revoltCivilianLossFraction: 0.05
+  revoltProsperityPenalty: 10
+  unrestAfterRevolt: 50
   specialtyBonuses:
   - specialty: 1
     kind: 1
     speedMultiplier: 1.5
     costMultiplier: 1
+    chanceBonus: 0
   - specialty: 1
     kind: 2
     speedMultiplier: 1.25
     costMultiplier: 1
+    chanceBonus: 0
   - specialty: 3
     kind: 3
     speedMultiplier: 1.5
     costMultiplier: 0.8
+    chanceBonus: 0
   - specialty: 3
     kind: 4
     speedMultiplier: 1.25
     costMultiplier: 1
+    chanceBonus: 0
   - specialty: 2
     kind: 5
     speedMultiplier: 1.5
     costMultiplier: 1
+    chanceBonus: 0.3
