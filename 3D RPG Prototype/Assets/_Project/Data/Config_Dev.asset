@@ -79,6 +79,10 @@ MonoBehaviour:
   forceHarshness: 5
   forceFailUnrest: 15
   deserterCaptureShare: 0.5
+  goldItem: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+  soldierWagePerDay: 1
+  dischargeWageDays: 3
+  unpaidDesertionShare: 0.5
   specialtyBonuses:
   - specialty: 1
     kind: 1

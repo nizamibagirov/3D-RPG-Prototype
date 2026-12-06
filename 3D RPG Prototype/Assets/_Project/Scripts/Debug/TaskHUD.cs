@@ -19,7 +19,7 @@ public class TaskHUD : MonoBehaviour
 
         GameState state = game.State;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 365), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 380), GUI.skin.box);
 
         GUILayout.Label($"Daily tasks (day {state.day})");
 
@@ -46,6 +46,9 @@ public class TaskHUD : MonoBehaviour
         GUILayout.Space(8);
         GUILayout.Label($"Prosperity: {state.prosperity:0.#} / 100");
         GUILayout.Label($"Unrest: {state.unrest:0.#} / 100  |  Deserters: {state.deserters}");
+        var military = game.GetComponent<MilitaryManager>();
+        if (military != null)
+            GUILayout.Label($"Gold: {military.Gold}  |  Soldier wages: {military.DailyWage}/day");
         if (state.raidEnemies > 0)
             GUILayout.Label($"RAID: {state.raidEnemies} enemies vs {state.population.soldiers} soldiers");
         else

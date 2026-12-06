@@ -118,13 +118,20 @@ namespace _3DRPGPrototype
         [Tooltip("Share of the civilians who stand in the village center when the unrest is 100")]
         [Range(0f, 1f)] public float crowdShareAtMaxUnrest = 0.5f;
         [Min(0.05f)] public float crowdPower = 0.3f;        // an angry civilian fights worse than a soldier
-        [Min(0.05f)] public float deserterPower = 0.06f;
+        [Min(0.05f)] public float deserterPower = 0.6f;
         [Tooltip("If the soldiers are this many times stronger, the other side gives up without a fight")]
-        [Min(1f)] public float fearRatio;
+        [Min(1f)] public float fearRatio = 3f;
         [Range(0f, 1f)] public float suppressedUnrestKept = 0.4f;   // share of the unrest that remains after a successful suppression
         public float forceHarshness = 5f;                           // any use of force against the people adds this much unrest
         public float forceFailUnrest = 15f;                         // the soldiers lost: the people grow bolder
         [Range(0f, 1f)] public float deserterCaptureShare = 0.5f;   // share of the beaten deserters who are captured (the rest die)
+
+        [Header("Gold and army upkeep")]
+        [Tooltip("The village currency: wages are paid with it, the mine produces it")]
+        public ItemData goldItem;
+        [Min(0)] public int soldierWagePerDay = 1;                  // gold per soldier per day
+        [Min(1)] public int dischargeWageDays = 3;                  // discharging a soldier costs this many days of wages
+        [Range(0f, 1f)] public float unpaidDesertionShare = 0.5f;   // share of the unpaid soldiers who desert
 
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>

@@ -19,7 +19,7 @@ public class DebugCheats : MonoBehaviour
     {
         if (game == null || game.State == null || game.Items == null) return;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 440), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 470), GUI.skin.box);
         GUILayout.Label("Cheats: add to storage");
 
         foreach (ItemData item in game.Items.All)
@@ -62,6 +62,12 @@ public class DebugCheats : MonoBehaviour
         if (GUILayout.Button("Soldiers -10"))
             game.State.population.soldiers = Mathf.Max(0, game.State.population.soldiers - 10);
         GUILayout.EndHorizontal();
+
+        if (game.Config.goldItem != null && GUILayout.Button("Remove all gold"))
+        {
+            int gold = game.State.storage.CountOf(game.Config.goldItem.id);
+            if (gold > 0) game.State.storage.Remove(game.Config.goldItem.id, gold);
+        }
 
         GUILayout.EndArea();
     }

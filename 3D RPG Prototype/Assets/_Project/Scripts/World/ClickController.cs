@@ -91,13 +91,22 @@ namespace _3DRPGPrototype
 
         void OnInteract(InputAction.CallbackContext ctx)
         {
+            Debug.Log($"[Click] right click: selected={(Selected != null ? Selected.DisplayName : "none")}, " +
+                      $"overUI={pointerOverUI} (order window={OrderWindow.PointerOver}, crisis window={CrisisWindow.PointerOver})");
+
             if (Selected == null || pointerOverUI) return;
 
             if (TryRaycast(out RaycastHit hit))
             {
                 Interactable interactable = hit.collider.GetComponentInParent<Interactable>();
+                Debug.Log($"[Click] hit '{hit.collider.name}', interactable = {(interactable != null ? interactable.displayName : "none")}");
+
                 if (interactable != null)
                     Selected.Interact(interactable);
+            }
+            else
+            {
+                Debug.Log("[Click] the ray hit nothing");
             }
         }
 
