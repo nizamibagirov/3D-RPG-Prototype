@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -11,6 +10,7 @@ namespace _3DRPGPrototype
     {
         GameManager game;
         ProsperityManager prosperity;
+        UnrestManager unrest;
         bool foodWarned;
 
         GameState State => game.State;
@@ -26,6 +26,7 @@ namespace _3DRPGPrototype
         {
             game = GetComponent<GameManager>();
             prosperity = GetComponent<ProsperityManager>();
+            unrest = GetComponent<UnrestManager>();
 
             if (game.State == null)
             {
@@ -60,11 +61,14 @@ namespace _3DRPGPrototype
             var result = new List<ItemAmount>();
             if (Cfg.production == null) return result;
 
+            // the crowd in the village center does not work
+            int workers = unrest != null ? unrest.Workers : State.population.civilians;
+
             foreach (ProductionRule rule in Cfg.production)
             {
                 if (rule == null || rule.item == null) continue;
 
-                int amount = Mathf.RoundToInt(State.population.civilians * rule.perCivilianPerDay * ProductionMultiplier);
+                int amount = Mathf.RoundToInt(workers * rule.perCivilianPerDay * ProductionMultiplier);
                 if (amount > 0) result.Add(new ItemAmount { item = rule.item, amount = amount });
             }
             return result;

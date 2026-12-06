@@ -12,6 +12,21 @@ namespace _3DRPGPrototype
         GameState State => game.State;
         BalanceConfig Cfg => game.Config;
 
+        bool Ready => game != null && game.State != null && game.Config != null;
+
+        /// <summary>How many civilians would stand in the village center at this unrest level.</summary>
+        public int CrowdFor(float unrestValue)
+        {
+            if (!Ready) return 0;
+            return Mathf.RoundToInt(State.population.civilians * Mathf.Clamp01(unrestValue / 100f) * Cfg.crowdShareAtMaxUnrest);
+        }
+
+        /// <summary>The crowd right now (they do not work).</summary>
+        public int Crowd => Ready ? CrowdFor(State.unrest) : 0;
+
+        /// <summary>Civilians who are not in the crowd: only they produce.</summary>
+        public int Workers => Ready ? Mathf.Max(0, State.population.civilians - Crowd) : 0;
+
         private void Start()
         {
             game = GetComponent<GameManager>();
@@ -44,7 +59,7 @@ namespace _3DRPGPrototype
         {
             // the further the prosperity is below the comfort level, the faster the unrest grows
             float t = Mathf.Clamp01((Cfg.prosperityComfort - State.prosperity) / Cfg.prosperityComfort);
-            float delta = t > 0f ? t * Cfg.maxDailyUnrestGain : Cfg.dailyUnrestDecay;
+            float delta = t > 0f ? t * Cfg.maxDailyUnrestGain : -Cfg.dailyUnrestDecay;
 
             State.ChangeUnrest(delta);
             Debug.Log($"[Unrest] {delta:+0.#;-0.#} -> {State.unrest:0.#} (prosperity {State.prosperity:0.#})");

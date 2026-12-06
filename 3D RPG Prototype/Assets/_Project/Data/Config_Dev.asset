@@ -18,6 +18,17 @@ MonoBehaviour:
   startSoldiers: 50
   baseRaidChance: 0.2
   maxRaidChance: 0.8
+  raidBaseEnemies: 15
+  raidEnemiesPerDay: 2
+  raidEnemyVariance: 0.25
+  raidArrivalSeconds: 20
+  killRate: 0.12
+  soldierPower: 1
+  enemyPower: 1
+  battleRandomness: 0.3
+  lootFraction: 0.4
+  raidCivilianLossFraction: 0.05
+  maxBuildingsDamaged: 3
   startProsperity: 80
   prosperityComfort: 80
   maxShortagePenalty: 8
@@ -60,6 +71,14 @@ MonoBehaviour:
   revoltCivilianLossFraction: 0.05
   revoltProsperityPenalty: 10
   unrestAfterRevolt: 50
+  crowdShareAtMaxUnrest: 0.5
+  crowdPower: 0.3
+  deserterPower: 0.6
+  fearRatio: 3
+  suppressedUnrestKept: 0.4
+  forceHarshness: 5
+  forceFailUnrest: 15
+  deserterCaptureShare: 0.5
   specialtyBonuses:
   - specialty: 1
     kind: 1

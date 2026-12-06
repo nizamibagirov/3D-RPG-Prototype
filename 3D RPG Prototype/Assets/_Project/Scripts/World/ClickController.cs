@@ -111,7 +111,8 @@ namespace _3DRPGPrototype
         bool CheckPointerOverUI()
         {
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()
-                || OrderWindow.PointerOver;
+                || OrderWindow.PointerOver
+                || CrisisWindow.PointerOver;
         }
 
         bool TryRaycast(out RaycastHit hit)

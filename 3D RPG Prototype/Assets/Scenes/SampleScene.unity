@@ -276,6 +276,7 @@ GameObject:
   - component: {fileID: 238113423}
   - component: {fileID: 238113424}
   - component: {fileID: 238113425}
+  - component: {fileID: 238113426}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -550,6 +551,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 255510214fb18c2419afe4accf67a8ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.NightManager
+--- !u!114 &238113426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35970236cb95bca459094b00dc7a189f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CrisisWindow
 --- !u!1 &244600845
 GameObject:
   m_ObjectHideFlags: 0
@@ -1504,6 +1517,7 @@ GameObject:
   - component: {fileID: 450513651}
   - component: {fileID: 450513650}
   - component: {fileID: 450513649}
+  - component: {fileID: 450513654}
   m_Layer: 0
   m_Name: DeserterCamp
   m_TagString: Untagged
@@ -1525,14 +1539,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.DeserterCamp
   displayName: Deserters' camp
   interactDistance: 3.5
-  visual: {fileID: 755486373798611898, guid: 7724be4467e88114a95291fe1fcd3970, type: 3}
-  dutyChance: 0.4
-  foodItem: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
-  foodAmount: 15
-  foodChance: 0.8
-  threatChance: 0.55
-  threatSuccessUnrest: 4
-  threatFailUnrest: 6
+  gifts:
+  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    effectPerUnit: 1
+  - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+    effectPerUnit: 0.5
+  persuasionPerDeserter: 10
+  talkSeconds: 8
+  forceSeconds: 6
 --- !u!65 &450513650
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1626,6 +1640,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &450513654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 450513648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c041ce907ffa04d8a4e68a3c2c0646, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.GroupVisual
+  source: 1
+  prefab: {fileID: 0}
+  color: {r: 0.5566038, g: 0.52772343, b: 0.52772343, a: 1}
+  capsuleScale: {x: 0.7, y: 0.9, z: 0.7}
+  radius: 3
+  peoplePerFigure: 1
+  maxFigures: 20
 --- !u!1 &544634342
 GameObject:
   m_ObjectHideFlags: 0
@@ -2411,6 +2444,7 @@ GameObject:
   - component: {fileID: 1538373240}
   - component: {fileID: 1538373239}
   - component: {fileID: 1538373238}
+  - component: {fileID: 1538373243}
   m_Layer: 0
   m_Name: TownSquare
   m_TagString: Untagged
@@ -2432,13 +2466,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TownSquare
   displayName: Town square
   interactDistance: 3.5
-  speechChance: 0.5
-  speechRelief: 10
-  speechFailUnrest: 3
-  giftItem: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
-  giftAmount: 40
-  giftChance: 0.9
-  giftRelief: 20
+  gifts:
+  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    effectPerUnit: 0.25
+  - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+    effectPerUnit: 0.1
+  - item: {fileID: 11400000, guid: 5921556ca504d6743bbaf6f211a4427a, type: 2}
+    effectPerUnit: 0.2
+  talkSeconds: 8
+  forceSeconds: 6
 --- !u!65 &1538373239
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2532,6 +2568,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1538373243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538373237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c041ce907ffa04d8a4e68a3c2c0646, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.GroupVisual
+  source: 0
+  prefab: {fileID: 0}
+  color: {r: 0.8, g: 0.3, b: 0.3, a: 1}
+  capsuleScale: {x: 0.7, y: 0.9, z: 0.7}
+  radius: 4
+  peoplePerFigure: 5
+  maxFigures: 30
 --- !u!1 &1781977854
 GameObject:
   m_ObjectHideFlags: 0
