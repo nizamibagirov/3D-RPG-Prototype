@@ -19,6 +19,8 @@ namespace _3DRPGPrototype
     {
         public string id;
         public Inventory inventory;
+        public float stamina = 100f;    // 0..100, high is good
+        public float hunger = 0f;       // 0..100  high is bad
     }
 
     public enum BuildingCondition { Intact, Broken}
@@ -107,15 +109,29 @@ namespace _3DRPGPrototype
             unrest = Mathf.Clamp(unrest + delta, 0f, 100f);
         }
 
-        /// <summary> Returns characters inventory, creates if it is null</summary>
-        public Inventory GetCharacterInventory(string id, int slots)
+        /// <summary>Returns the saved data of a character, creates it on first use.</summary>
+        public CharacterSave GetCharacter(string id, int slots)
         {
             foreach (var c in characters)
-                if (c.id == id) return c.inventory;
+                if (c.id == id) return c;
 
             var created = new CharacterSave { id = id, inventory = new Inventory(slots) };
             characters.Add(created);
-            return created.inventory;
+            return created;
+        }
+
+        /// <summary>Returns the saved data of a character or null.</summary>
+        public CharacterSave FindCharacter(string id)
+        {
+            foreach (var c in characters)
+                if (c.id == id) return c;
+            return null;
+        }
+
+        /// <summary> Returns characters inventory, creates if it is null</summary>
+        public Inventory GetCharacterInventory(string id, int slots)
+        {
+            return GetCharacter(id, slots).inventory;
         }
 
         /// <summary>Returns the saved condition of a building, creates an intact one on first use.</summary>

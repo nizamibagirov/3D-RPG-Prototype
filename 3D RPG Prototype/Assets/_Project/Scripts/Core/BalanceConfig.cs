@@ -142,6 +142,16 @@ namespace _3DRPGPrototype
         [Tooltip("How unevenly the raiders split between the gates (0 = always half and half)")]
         [Range(0f, 0.9f)] public float raidGateSplitSpread = 0.25f;
 
+        [Header("Night and vitals")]
+        [Range(0f, 100f)] public float hungerPerDay = 20f;        // every character gets this much hungrier each day
+        [Range(0f, 100f)] public float staminaLossPerDay = 10f;     // and this much more tired
+        [Range(0f, 100f)] public float commanderMinStamina = 40f;   // needed to command the night
+        [Range(0f, 100f)] public float commanderMaxHunger = 70f;
+        [Range(0f, 100f)] public float commanderStaminaCost = 35f;
+        [Range(0f, 100f)] public float commanderHungerGain = 25f;
+        [Min(1f)] public float hungerPerPortion = 20f;              // one unit of storage food removes this much hunger
+        [Range(0.1f, 1f)] public float noCommanderPowerMultiplier = 0.5f;   // soldiers' power when the night has no commander
+
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>
         {

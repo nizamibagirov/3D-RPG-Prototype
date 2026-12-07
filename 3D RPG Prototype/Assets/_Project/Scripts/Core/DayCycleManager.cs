@@ -54,9 +54,7 @@ namespace _3DRPGPrototype
                 case Phase.Day:
                     return game.Config.dayDuration;
 
-                case Phase.Night:
-                    return game.Config.nightDuration;
-
+                // Morning, Evening and Night are waiting phases (the night ends when the commander is confirmed)
                 default:
                     return 0f;
             }

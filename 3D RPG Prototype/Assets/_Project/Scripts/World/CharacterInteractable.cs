@@ -29,5 +29,13 @@ namespace _3DRPGPrototype
                 TransferWindow.Instance.Open(a, self.DisplayName, self.Inventory, a.DisplayName, a.Inventory,
                                             counterpart: transform, maxDistance: interactDistance + 1f));
         }
+
+        public override string GetHoverText(CharacterAgent viewer)
+        {
+            VitalsManager vitals = VitalsManager.Instance;
+            if (vitals == null) return self.DisplayName;
+
+            return $"<b>{self.DisplayName}</b>\n{vitals.Describe(self)}";
+        }
     }
 }
