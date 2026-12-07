@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6914f7d9473a1764285987c5f36de448, type: 3}
+  m_Name: Recipe_Cannon
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.RecipeData
+  output: {fileID: 11400000, guid: ca59f78c68750a746b1af19fde253a6d, type: 2}
+  outputAmount: 1
+  inputs:
+  - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+    amount: 3
+  secondsPerUnit: 8

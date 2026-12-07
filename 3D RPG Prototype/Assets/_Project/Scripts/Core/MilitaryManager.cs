@@ -89,7 +89,7 @@ namespace _3DRPGPrototype
         /// <summary>Discharges soldiers into the villagers. Costs gold. Returns false when it was not possible.</summary>
         public bool TryDischarge(int count)
         {
-            count = Mathf.Min(count, State.population.soldiers);
+            count = Mathf.Min(count, State.FreeSoldiers);
             if (count <= 0) return false;
 
             int cost = count * DischargeCostEach;

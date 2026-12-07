@@ -19,7 +19,7 @@ public class TaskHUD : MonoBehaviour
 
         GameState state = game.State;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 380), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 10, 410, 430), GUI.skin.box);
 
         GUILayout.Label($"Daily tasks (day {state.day})");
 
@@ -55,6 +55,16 @@ public class TaskHUD : MonoBehaviour
             GUILayout.Label($"Raid chance tonight: {state.tonightRaidChance:P0}");
 
         GUILayout.Label($"Raids repelled: {state.raidsRepelled}  |  lost: {state.raidsLost}  |  soldiers lost: {state.soldiersLost}");
+        GUILayout.Label($"Soldiers: {state.population.soldiers}  |  at gates: {state.TotalGarrison}  |  free: {state.FreeSoldiers}");
+
+        if (GateManager.Instance != null)
+        {
+            foreach (GateState gate in state.gates)
+            {
+                float points = GateManager.Instance.DefensePoints(gate);
+                GUILayout.Label($"{gate.name}: garrison {gate.garrison}, defense {points:0} (enemy -{GateManager.Instance.ReductionFor(points):P0})");
+            }
+        }
 
         if (buildings != null && buildings.HouseCount > 0)
         {

@@ -52,7 +52,7 @@ namespace _3DRPGPrototype
             tab.sliders.Add(new CrisisSlider
             {
                 label = "Soldiers to discharge",
-                max = () => State.population.soldiers
+                max = () => State.FreeSoldiers
             });
 
             tab.preview = values =>

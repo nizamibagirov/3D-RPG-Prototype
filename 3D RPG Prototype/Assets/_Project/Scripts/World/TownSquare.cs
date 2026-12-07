@@ -24,7 +24,7 @@ namespace _3DRPGPrototype
 
         protected override string WindowHeader()
         {
-            return $"Unrest <b>{State.unrest:0.#}</b>/100    Crowd <b>{Unrest.Crowd}</b>    Soldiers <b>{State.population.soldiers}</b>";
+            return $"Unrest <b>{State.unrest:0.#}</b>/100    Crowd <b>{Unrest.Crowd}</b>    Soldiers <b>{State.FreeSoldiers}</b>";
         }
 
         protected override List<CrisisTab> BuildTabs(CharacterAgent agent)
@@ -99,7 +99,7 @@ namespace _3DRPGPrototype
             tab.sliders.Add(new CrisisSlider
             {
                 label = "Soldiers to send",
-                max = () => State.population.soldiers
+                max = () => State.FreeSoldiers
             });
 
             tab.preview = values => ForcePreview(values[0]);
@@ -145,7 +145,7 @@ namespace _3DRPGPrototype
 
         void ExecuteForce(int sent)
         {
-            sent = Mathf.Min(sent, State.population.soldiers);
+            sent = Mathf.Min(sent, State.FreeSoldiers);
             int crowd = Unrest.Crowd;
 
             if (sent <= 0 || crowd <= 0)

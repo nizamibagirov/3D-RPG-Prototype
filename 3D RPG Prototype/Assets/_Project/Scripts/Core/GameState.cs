@@ -85,6 +85,23 @@ namespace _3DRPGPrototype
         public int raidsLost;
         public int soldiersLost;
 
+        public List<GateState> gates = new List<GateState>();
+
+        /// <summary>Soldiers who stand at the gates.</summary>
+        public int TotalGarrison
+        {
+            get
+            {
+                int sum = 0;
+                foreach (GateState gate in gates) sum += gate.garrison;
+                return sum;
+            }
+        }
+
+        /// <summary>Soldiers who are not at a gate (only they can be sent, discharged...).</summary>
+        public int FreeSoldiers => Mathf.Max(0, population.soldiers - TotalGarrison);
+
+
         public void ChangeUnrest(float delta)
         {
             unrest = Mathf.Clamp(unrest + delta, 0f, 100f);

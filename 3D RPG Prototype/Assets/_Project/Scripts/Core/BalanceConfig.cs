@@ -133,6 +133,15 @@ namespace _3DRPGPrototype
         [Min(1)] public int dischargeWageDays = 3;                  // discharging a soldier costs this many days of wages
         [Range(0f, 1f)] public float unpaidDesertionShare = 0.5f;   // share of the unpaid soldiers who desert
 
+        [Header("Defense")]
+        [Tooltip("Items that can be deployed at a gate")]
+        public List<DefenseItem> defenseItems = new List<DefenseItem>();
+        [Tooltip("Defense points at which the enemy power reduction reaches half of its maximum")]
+        [Min(1f)] public float defenseHalfPoints = 60f;
+        [Range(0f, 0.95f)] public float maxEnemyPowerReduction = 0.6f;
+        [Tooltip("How unevenly the raiders split between the gates (0 = always half and half)")]
+        [Range(0f, 0.9f)] public float raidGateSplitSpread = 0.25f;
+
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>
         {

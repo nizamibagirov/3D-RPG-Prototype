@@ -3,8 +3,9 @@ using UnityEngine;
 namespace _3DRPGPrototype
 {
     /// <summary>
-    /// The night: rolls the raid when the night starts, resolves the battle a little later
-    /// and applies the consequences. Only soldiers fight.
+    /// The night: rolls the raid when the night starts, then the raiders attack the two gates.
+    /// Every gate is a separate battle: its garrison and its defense items against its part of the raiders.
+    /// A fallen gate lets its raiders into the village.
     /// </summary>
     [RequireComponent(typeof(GameManager))]
     public class NightManager : MonoBehaviour
@@ -13,7 +14,7 @@ namespace _3DRPGPrototype
         ProsperityManager prosperity;
         BuildingManager buildings;
 
-        float arrivalTimer;     // runtime only: seconds untill the raiders arrive
+        float arrivalTimer;     // runtime only: seconds until the raiders arrive
 
         GameState State => game.State;
         BalanceConfig Cfg => game.Config;
@@ -66,9 +67,9 @@ namespace _3DRPGPrototype
             State.raidEnemies = RollEnemyCount();
             arrivalTimer = Cfg.raidArrivalSeconds;
 
-            Debug.Log($"[Night] Raid! {State.raidEnemies} enemies vs {State.population.soldiers} soldiers");
+            Debug.Log($"[Night] Raid! {State.raidEnemies} enemies, soldiers at the gates: {State.TotalGarrison}");
             GameMessages.Show($"Raiders spotted: {State.raidEnemies} enemies! " +
-                              $"Our soldiers: {State.population.soldiers}. They arrive in {Cfg.raidArrivalSeconds:0} s",
+                              $"Soldiers at the gates: {State.TotalGarrison}. They arrive in {Cfg.raidArrivalSeconds:0} s",
                               MessageKind.Warning);
         }
 
@@ -85,7 +86,7 @@ namespace _3DRPGPrototype
             return Mathf.Max(1, Mathf.RoundToInt(baseCount * luck));
         }
 
-        // ---------- The battle ----------
+        // ---------- The battles ----------
 
         void ResolveRaid()
         {
@@ -93,35 +94,108 @@ namespace _3DRPGPrototype
             State.raidEnemies = 0;                  // the raid is over, whatever the result is
             if (enemies <= 0) return;
 
-            BattleResult result = CombatResolver.Fight(
-                enemies, State.population.soldiers,
-                Cfg.enemyPower, Cfg.soldierPower,
-                Cfg.killRate, Cfg.battleRandomness);
+            GateManager gates = GateManager.Instance;
 
-            State.population.soldiers = result.defendersLeft;
-            State.soldiersLost += result.DefenderLosses;
+            // no gates in the scene: everything is open, the raid breaks through
+            if (gates == null || State.gates.Count == 0)
+            {
+                Debug.LogWarning("[Night] There are no gates, the raiders walk into the village.");
+                if (prosperity != null) prosperity.ApplyRaidResult(true);
+                State.raidsLost++;
+                GameMessages.Show("The village has no gates! The raiders walked in.", MessageKind.Warning);
+                ApplyDefeat(1f);
+                return;
+            }
 
-            Debug.Log($"[Night] Battle: {result.attackersStart} enemies vs {result.defendersStart} soldiers, " +
-                      $"{result.rounds} rounds -> enemies left {result.attackersLeft}, soldiers left {result.defendersLeft}");
+            int[] attackers = SplitEnemies(enemies, State.gates.Count);
+            bool anyBreach = false;
+
+            for (int i = 0; i < State.gates.Count; i++)
+            {
+                GateState gate = State.gates[i];
+                int atk = attackers[i];
+
+                if (atk <= 0)
+                {
+                    GameMessages.Show($"{gate.name}: nobody attacked", MessageKind.Info);
+                    continue;
+                }
+
+                float reduction = gates.EnemyReduction(gate);
+                bool breached;
+                float share;
+
+                if (gate.garrison <= 0)
+                {
+                    // nobody defends the gate
+                    breached = true;
+                    share = 1f;
+                    Debug.Log($"[Night] {gate.name}: {atk} enemies, no garrison -> breached");
+                    GameMessages.Show($"{gate.name} had no defenders! {atk} raiders broke in", MessageKind.Warning);
+                }
+                else
+                {
+                    BattleResult r = CombatResolver.Fight(
+                        atk, gate.garrison,
+                        Cfg.enemyPower * (1f - reduction), Cfg.soldierPower,
+                        Cfg.killRate, Cfg.battleRandomness);
+
+                    gate.garrison = r.defendersLeft;
+                    State.population.soldiers = Mathf.Max(0, State.population.soldiers - r.DefenderLosses);
+                    State.soldiersLost += r.DefenderLosses;
+
+                    breached = !r.DefendersWon;
+                    share = r.AttackerSurvivorShare;
+
+                    Debug.Log($"[Night] {gate.name}: {atk} enemies (power -{reduction:P0}) vs {r.defendersStart} soldiers, " +
+                              $"{r.rounds} rounds -> enemies left {r.attackersLeft}, soldiers left {r.defendersLeft}");
+
+                    if (breached)
+                        GameMessages.Show($"{gate.name} fell! All {r.DefenderLosses} defenders died, {r.attackersLeft} raiders broke in",
+                                          MessageKind.Warning);
+                    else
+                        GameMessages.Show($"{gate.name} held: lost {r.DefenderLosses} soldiers, killed {r.AttackerLosses} raiders",
+                                          MessageKind.Success);
+                }
+
+                gates.WearAfterRaid(gate);
+
+                if (breached)
+                {
+                    anyBreach = true;
+                    ApplyDefeat(share * atk / enemies);     // the damage is proportional to this gate's part of the raid
+                }
+            }
 
             // ApplyRaidResult(true) means "the raid succeeded", which is bad for the village
-            if (prosperity != null) prosperity.ApplyRaidResult(!result.DefendersWon);
+            if (prosperity != null) prosperity.ApplyRaidResult(anyBreach);
 
-            if (result.DefendersWon)
+            if (anyBreach) State.raidsLost++;
+            else State.raidsRepelled++;
+        }
+
+        /// <summary>Splits the raiders between the gates (a little randomly).</summary>
+        int[] SplitEnemies(int enemies, int gateCount)
+        {
+            var result = new int[gateCount];
+            var weights = new float[gateCount];
+            float sum = 0f;
+
+            for (int i = 0; i < gateCount; i++)
             {
-                State.raidsRepelled++;
-                GameMessages.Show($"Raid repelled! Lost {result.DefenderLosses} soldiers, " +
-                                  $"killed {result.AttackerLosses} raiders (prosperity +{Cfg.raidHeldBonus:0.#})",
-                                  MessageKind.Success);
+                weights[i] = Mathf.Max(0.05f, 1f + Random.Range(-Cfg.raidGateSplitSpread, Cfg.raidGateSplitSpread));
+                sum += weights[i];
             }
-            else
+
+            int left = enemies;
+            for (int i = 0; i < gateCount - 1; i++)
             {
-                State.raidsLost++;
-                GameMessages.Show($"The raid broke through! All {result.DefenderLosses} defenders fell, " +
-                                  $"{result.attackersLeft} raiders remain (prosperity -{Cfg.raidLossPenalty:0.#})",
-                                  MessageKind.Warning);
-                ApplyDefeat(result.AttackerSurvivorShare);
+                result[i] = Mathf.Min(left, Mathf.RoundToInt(enemies * weights[i] / sum));
+                left -= result[i];
             }
+            result[gateCount - 1] = left;
+
+            return result;
         }
 
         /// <summary>The stronger the surviving raiders, the heavier the damage.</summary>
@@ -156,6 +230,5 @@ namespace _3DRPGPrototype
                 }
             }
         }
-
     }
 }

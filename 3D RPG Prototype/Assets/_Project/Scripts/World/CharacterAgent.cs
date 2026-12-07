@@ -19,7 +19,8 @@ namespace _3DRPGPrototype
         [Header("Base work speed (1 = normal). The specialty multiplier is applied on top of it.")]
         public float workSpeed = 1f;
 
-        const float RepathInterval = 0.25f;
+        Vector3 lastTargetPosition;                       // where the target was when the path was made
+        NavMeshPath pathBuffer;
 
         NavMeshAgent nav;
         Interactable target;
@@ -86,9 +87,9 @@ namespace _3DRPGPrototype
         {
             CancelCurrent();
             target = interactable;
-            repathTimer = RepathInterval;
+            lastTargetPosition = interactable.transform.position;
 
-            SetDestinationNear(interactable.transform.position);
+            SetDestinationNear(lastTargetPosition);
             State = AgentState.MovingToTarget;
         }
 
@@ -114,12 +115,11 @@ namespace _3DRPGPrototype
                     }
                     else
                     {
-                        repathTimer -= Time.deltaTime;
-                        if (repathTimer <= 0f)
+                        // buildings never move: a new path is needed only when the target has moved (another character)
+                        if ((target.transform.position - lastTargetPosition).sqrMagnitude > 0.25f)
                         {
-                            // the target may have moved (another character), refresh the pat
-                            repathTimer = RepathInterval;
-                            SetDestinationNear(target.transform.position);
+                            lastTargetPosition = target.transform.position;
+                            SetDestinationNear(lastTargetPosition);
                         }
                         else if (HasArrived())
                         {
@@ -184,9 +184,41 @@ namespace _3DRPGPrototype
 
         void SetDestinationNear(Vector3 position)
         {
-            // the target's center can be outside the NavMesh, so use the nearest walkable point
-            if (NavMesh.SamplePosition(position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            if (!NavMesh.SamplePosition(position, out NavMeshHit hit, 5f, NavMesh.AllAreas)) return;
+
+            // 1) the closest NavMesh point to the target, if the agent can really walk there
+            if (IsReachable(hit.position))
+            {
                 nav.SetDestination(hit.position);
+                return;
+            }
+
+            // 2) it is an unreachable island (a roof, a fenced corner): look around the target for a point we can reach
+            float[] radii = { 2f, 3.5f, 5f };
+            foreach (float radius in radii)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / 12f;
+                    Vector3 probe = position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+
+                    if (NavMesh.SamplePosition(probe, out NavMeshHit ring, 1.5f, NavMesh.AllAreas) && IsReachable(ring.position))
+                    {
+                        nav.SetDestination(ring.position);
+                        return;
+                    }
+                }
+            }
+
+            // 3) nothing reachable was found: go as close as possible
+            nav.SetDestination(hit.position);
+        }
+
+        bool IsReachable(Vector3 point)
+        {
+            if (pathBuffer == null) pathBuffer = new NavMeshPath();
+
+            return nav.CalculatePath(point, pathBuffer) && pathBuffer.status == NavMeshPathStatus.PathComplete;
         }
 
         void StopMoving()

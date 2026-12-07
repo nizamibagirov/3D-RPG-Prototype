@@ -79,6 +79,19 @@ MonoBehaviour:
   soldierWagePerDay: 1
   dischargeWageDays: 3
   unpaidDesertionShare: 0.5
+  defenseItems:
+  - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    defensePoints: 2
+    wearPerRaid: 0.25
+  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    defensePoints: 1
+    wearPerRaid: 0.5
+  - item: {fileID: 11400000, guid: ca59f78c68750a746b1af19fde253a6d, type: 2}
+    defensePoints: 25
+    wearPerRaid: 0.1
+  defenseHalfPoints: 60
+  maxEnemyPowerReduction: 0.6
+  raidGateSplitSpread: 0.25
   specialtyBonuses:
   - specialty: 1
     kind: 1
