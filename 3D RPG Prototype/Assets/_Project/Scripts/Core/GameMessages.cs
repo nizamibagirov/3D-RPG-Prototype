@@ -13,8 +13,20 @@ namespace _3DRPGPrototype
     {
         public static event Action<string, MessageKind> OnMessage;
 
+        /// <summary>
+        /// When set, the messages go only here and not to the feed (used to collect the night raid report
+        /// without spoiling the night animation). Always restore the previous value.
+        /// </summary>
+        public static Action<string, MessageKind> Interceptor;
+
         public static void Show(string text, MessageKind kind = MessageKind.Info)
         {
+            if (Interceptor != null)
+            {
+                Interceptor(text, kind);
+                return;
+            }
+
             OnMessage?.Invoke(text, kind);
         }
     }

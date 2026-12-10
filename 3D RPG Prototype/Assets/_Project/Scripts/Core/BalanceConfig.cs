@@ -151,6 +151,8 @@ namespace _3DRPGPrototype
         [Range(0f, 100f)] public float commanderHungerGain = 25f;
         [Min(1f)] public float hungerPerPortion = 20f;              // one unit of storage food removes this much hunger
         [Range(0.1f, 1f)] public float noCommanderPowerMultiplier = 0.5f;   // soldiers' power when the night has no commander
+        [Min(2f)] public float nightSequenceSeconds = 14f;          // how long the night animation lasts (real seconds)
+        [Range(0.1f, 0.9f)] public float raidMomentInNight = 0.45f;   // when the battle report appears during the night animation
 
         [Header("Specialties")]
         public List<SpecialtyBonus> specialtyBonuses = new List<SpecialtyBonus>

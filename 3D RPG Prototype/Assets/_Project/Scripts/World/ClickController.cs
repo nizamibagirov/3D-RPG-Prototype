@@ -113,7 +113,9 @@ namespace _3DRPGPrototype
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()
                 || OrderWindow.PointerOver
                 || CrisisWindow.PointerOver
-                || NightWindow.PointerOver;
+                || NightWindow.PointerOver
+                || NightSequence.Blocking
+                || MorningWindow.PointerOver;
         }
 
         bool TryRaycast(out RaycastHit hit)

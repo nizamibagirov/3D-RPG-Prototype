@@ -19,6 +19,9 @@ namespace _3DRPGPrototype
         GameState State => game.State;
         BalanceConfig Cfg => game.Config;
 
+        /// <summary>The report of the last finished night (null before the first night).</summary>
+        public NightReport LastReport { get; private set; }
+
         void Start()
         {
             game = GetComponent<GameManager>();
@@ -72,7 +75,11 @@ namespace _3DRPGPrototype
             if (State.raidEnemies <= 0) return;
 
             Debug.LogWarning("[Night] The night was skipped, the raid is fought now without a commander.");
-            ResolveRaid(null);
+
+            var report = new NightReport();
+            ResolveRaid(null, report);
+            LastReport = report;
+            ShowInFeed(report);     // there is no night animation to show it
         }
 
         int RollEnemyCount()
@@ -92,35 +99,70 @@ namespace _3DRPGPrototype
         {
             if (State.phase != Phase.Night) return false;
 
+            var report = new NightReport { commanderName = commander != null ? commander.DisplayName : null };
+
             if (commander != null)
             {
                 if (VitalsManager.Instance != null) VitalsManager.Instance.PayCommand(commander);
 
                 Debug.Log($"[Night] Commander: {commander.DisplayName}");
-                GameMessages.Show($"{commander.DisplayName} commands the night watch.");
             }
             else
             {
                 Debug.Log("[Night] No commander.");
-                GameMessages.Show("The night passes without a commander.", MessageKind.Info);
             }
 
-            if (State.raidEnemies > 0)
-                ResolveRaid(commander);
-            else
-                GameMessages.Show("A quiet night.", MessageKind.Info);
+            if (State.raidEnemies > 0) ResolveRaid(commander, report);
 
-            cycle.NextPhase();      // Night -> next day, Morning
+            LastReport = report;
+
+            NightSequence sequence = GetComponent<NightSequence>();
+            if (sequence != null)
+            {
+                sequence.Begin(report);
+            }
+            else
+            {
+                // no presentation in the scene: show everything at once and start the morning
+                ShowInFeed(report);
+                if (!report.raid) GameMessages.Show("A quiet night.", MessageKind.Info);
+                cycle.NextPhase();      // Night -> next day, Morning
+            }
+
             return true;
+        }
+
+        static void ShowInFeed(NightReport report)
+        {
+            foreach (NightReport.Line line in report.lines)
+                GameMessages.Show(line.text, line.kind);
         }
 
         // ---------- The battles ----------
 
-        void ResolveRaid(CharacterAgent commander)
+        void ResolveRaid(CharacterAgent commander, NightReport report)
+        {
+            var previous = GameMessages.Interceptor;
+            GameMessages.Interceptor = report.Capture;
+
+            try
+            {
+                FightRaid(commander, report);
+            }
+            finally
+            {
+                GameMessages.Interceptor = previous;
+            }
+        }
+
+        void FightRaid(CharacterAgent commander, NightReport report)
         {
             int enemies = State.raidEnemies;
             State.raidEnemies = 0;                  // the raid is over, whatever the result is
             if (enemies <= 0) return;
+
+            report.raid = true;
+            report.enemies = enemies;
 
             GateManager gates = GateManager.Instance;
 
@@ -138,6 +180,7 @@ namespace _3DRPGPrototype
                 Debug.LogWarning("[Night] There are no gates, the raiders walk into the village.");
                 if (prosperity != null) prosperity.ApplyRaidResult(true);
                 State.raidsLost++;
+                report.breached = true;
                 GameMessages.Show("The village has no gates! The raiders walked in.", MessageKind.Warning);
                 ApplyDefeat(1f);
                 return;
@@ -180,6 +223,9 @@ namespace _3DRPGPrototype
                     State.population.soldiers = Mathf.Max(0, State.population.soldiers - r.DefenderLosses);
                     State.soldiersLost += r.DefenderLosses;
 
+                    report.soldiersLost += r.DefenderLosses;
+                    report.raidersKilled += r.AttackerLosses;
+
                     breached = !r.DefendersWon;
                     share = r.AttackerSurvivorShare;
 
@@ -206,6 +252,7 @@ namespace _3DRPGPrototype
             // ApplyRaidResult(true) means "the raid succeeded", which is bad for the village
             if (prosperity != null) prosperity.ApplyRaidResult(anyBreach);
 
+            report.breached = anyBreach;
             if (anyBreach) State.raidsLost++;
             else State.raidsRepelled++;
         }

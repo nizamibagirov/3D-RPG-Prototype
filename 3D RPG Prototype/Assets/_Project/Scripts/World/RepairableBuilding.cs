@@ -17,7 +17,7 @@ namespace _3DRPGPrototype
         [Tooltip("When false, the building never breaks by itself (wear")]
         [SerializeField] bool canBreak = true;
 
-        [Header("Reapir")]
+        [Header("Repair")]
         [SerializeField] float repairDuration = 20f;
         [Tooltip("Materials taken from the inventory of the character who repairs")]
         [SerializeField] ItemAmount[] repairCost;
