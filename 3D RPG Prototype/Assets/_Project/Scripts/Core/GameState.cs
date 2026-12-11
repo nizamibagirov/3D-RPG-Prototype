@@ -105,6 +105,34 @@ namespace _3DRPGPrototype
         public int FreeSoldiers => Mathf.Max(0, population.soldiers - TotalGarrison);
 
 
+        // trade
+        public int lastMerchantDay;                 // the day of the last caravan visit
+        public List<TradeRecord> tradeLedger = new List<TradeRecord>();
+
+        /// <summary>How much was traded today under this key.</summary>
+        public int TradedToday(string key)
+        {
+            foreach (TradeRecord r in tradeLedger)
+                if (r.key == key && r.day == day) return r.amount;
+            return 0;
+        }
+
+        public void RecordTrade(string key, int amount)
+        {
+            if (amount <= 0) return;
+
+            foreach (TradeRecord r in tradeLedger)
+            {
+                if (r.key != key) continue;
+
+                if (r.day != day) { r.day = day; r.amount = 0; }        // a new day: the old count is forgotten
+                r.amount += amount;
+                return;
+            }
+
+            tradeLedger.Add(new TradeRecord { key = key, day = day, amount = amount });
+        }
+
         public void ChangeUnrest(float delta)
         {
             unrest = Mathf.Clamp(unrest + delta, 0f, 100f);

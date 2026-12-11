@@ -3,15 +3,18 @@ using UnityEngine;
 
 namespace _3DRPGPrototype
 {
-    /// <summary>A neighbor village: settlers come in return for food, but only while there is free housing.</summary>
-    public class NeighborVillage : TalkStation
+    /// <summary>
+    /// The neighbor village. It only buys our goods for gold (the "Sell goods" tab).
+    /// It also sends settlers in return for food, but only while there is free housing.
+    /// </summary>
+    public class NeighborVillage : TradeStation
     {
+        [Header("Settlers")]
         [SerializeField] ItemData payItem;
         [SerializeField, Min(1)] int payAmount = 100;
         [SerializeField, Min(1)] int settlers = 20;
         [SerializeField, Range(0f, 1f)] float chance = 0.6f;
-
-        GameState State => GameManager.Instance.State;
+        [SerializeField, Min(1f)] float settlersSeconds = 10f;
 
         int FreeHousing
         {
@@ -26,6 +29,7 @@ namespace _3DRPGPrototype
         {
             displayName = "Neighbor village";
             interactDistance = 3.5f;
+            stationId = "neighbor";
         }
 
         protected override string UnavailableReason()
@@ -33,23 +37,67 @@ namespace _3DRPGPrototype
             return FreeHousing > 0 ? null : "There is no free housing: repair or build houses first";
         }
 
-        protected override List<TalkChoice> BuildChoices(CharacterAgent agent)
+        protected override string WindowHeader()
         {
-            var choices = new List<TalkChoice>();
-            if (payItem == null) return choices;
+            return $"{base.WindowHeader()}    Free housing <b>{FreeHousing}</b>";
+        }
 
-            choices.Add(new TalkChoice
+        protected override List<CrisisTab> BuildTabs(CharacterAgent agent)
+        {
+            List<CrisisTab> tabs = base.BuildTabs(agent);       // "Sell goods"
+            if (payItem != null) tabs.Add(BuildSettlersTab(agent));
+            return tabs;
+        }
+
+        CrisisTab BuildSettlersTab(CharacterAgent agent)
+        {
+            var tab = new CrisisTab
             {
-                label = $"Invite settlers ({payItem.displayName} x{payAmount})",
-                speech = "\"Send us families, and we will feed them through the winter.\"",
-                baseChance = chance,
-                seconds = 10f,
-                cost = new[] { new ItemAmount { item = payItem, amount = payAmount } },
-                onSuccess = a => Settle(),
-                onFailure = a => GameMessages.Show("The neighbors refused to send anyone", MessageKind.Warning)
-            });
+                title = "Invite settlers",
+                intro = "\"Send us families, and we will feed them through the winter.\" " +
+                        "The food is paid from the character's inventory, even if the neighbors refuse.",
+                kind = JobKind.Talk,
+                seconds = settlersSeconds
+            };
 
-            return choices;
+            tab.preview = values =>
+            {
+                float c = Mathf.Clamp01(chance + agent.ChanceBonusFor(JobKind.Talk));
+                int have = agent.Inventory.CountOf(payItem.id);
+
+                return $"Chance of success: <b>{c:P0}</b>\n" +
+                       OrderWindow.Requirement(payItem.displayName, have, payAmount) + "\n" +
+                       $"Free housing: {FreeHousing} (up to {Mathf.Min(settlers, FreeHousing)} settlers)";
+            };
+
+            tab.blockedReason = values =>
+            {
+                if (FreeHousing <= 0) return "There is no free housing: repair or build houses first.";
+                if (agent.Inventory.CountOf(payItem.id) < payAmount)
+                    return $"The character needs {payAmount} {payItem.displayName} in the inventory.";
+                return null;
+            };
+
+            tab.execute = (a, values) =>
+            {
+                if (a.Inventory.CountOf(payItem.id) < payAmount)
+                {
+                    GameMessages.Show($"{a.DisplayName}: not enough {payItem.displayName}", MessageKind.Warning);
+                    return;
+                }
+
+                a.Inventory.Remove(payItem.id, payAmount);
+
+                float c = Mathf.Clamp01(chance + a.ChanceBonusFor(JobKind.Talk));
+                bool success = Random.value < c;
+
+                Debug.Log($"[Talk] {a.DisplayName}: invite settlers, chance {c:P0} -> {(success ? "success" : "failure")}");
+
+                if (success) Settle();
+                else GameMessages.Show("The neighbors refused to send anyone", MessageKind.Warning);
+            };
+
+            return tab;
         }
 
         void Settle()
