@@ -15,6 +15,7 @@ namespace _3DRPGPrototype
     /// <summary>
     /// A trader: the window has a "Sell goods" tab (the trader buys from the village) and a "Buy goods" tab
     /// (the trader sells to the village). The goods and the gold are in the village storage.
+    /// A character with a trade bonus (the diplomat) gets better prices and bigger daily limits.
     /// </summary>
     public abstract class TradeStation : CrisisStation
     {
@@ -22,21 +23,64 @@ namespace _3DRPGPrototype
         const string StationSells = "sells";        // the player buys
 
         [Header("Trade")]
-        [Tooltip("Unique key of this trader (the daily limits are saved under it")]
+        [Tooltip("Unique key of this trader (the daily limits are saved under it)")]
         [SerializeField] protected string stationId = "trader";
         [SerializeField, Min(1f)] protected float tradeSeconds = 6f;
-        [Tooltip("What this trader BUYS from the village (the player sells these")]
+        [Tooltip("What this trader BUYS from the village (the player sells these)")]
         [SerializeField] protected List<TradeOffer> buys = new List<TradeOffer>();
-        [Tooltip("What this trader SELLS to the village (the player buys these")]
+        [Tooltip("What this trader SELLS to the village (the player buys these)")]
         [SerializeField] protected List<TradeOffer> sells = new List<TradeOffer>();
 
         protected int Gold => Cfg.goldItem != null ? State.storage.CountOf(Cfg.goldItem.id) : 0;
 
         string Key(string direction, TradeOffer offer) => $"{stationId}|{direction}|{offer.item.id}";
 
-        int LeftToday(string direction, TradeOffer offer)
+        // ---------- Specialty bonuses ----------
+        static float PriceBonus(CharacterAgent agent) => agent != null ? agent.PriceBonusFor(JobKind.Talk) : 0f;
+        static float LimitBonus(CharacterAgent agent) => agent != null ? agent.LimitBonusFor(JobKind.Talk) : 0f;
+
+        int EffectiveLimit(TradeOffer offer, CharacterAgent agent)
         {
-            return Mathf.Max(0, offer.dailyLimit - State.TradedToday(Key(direction, offer)));
+            return Mathf.RoundToInt(offer.dailyLimit * (1f + LimitBonus(agent)));
+        }
+
+        int LeftToday(string direction, TradeOffer offer, CharacterAgent agent)
+        {
+            return Mathf.Max(0, EffectiveLimit(offer, agent) - State.TradedToday(Key(direction, offer)));
+        }
+
+        /// <summary>What the village gets for selling these units.</summary>
+        static int Revenue(int units, TradeOffer offer, float bonus)
+        {
+            return units <= 0 ? 0 : Mathf.RoundToInt(units * offer.price * (1f + bonus));
+        }
+
+        /// <summary>What the village pays for buying these units (at least 1 gold).</summary>
+        static int Cost(int units, TradeOffer offer, float bonus)
+        {
+            return units <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(units * offer.price * (1f - bonus)));
+        }
+
+        /// <summary>The most units the storage gold can pay for.</summary>
+        int MaxAffordable(TradeOffer offer, float bonus)
+        {
+            int n = Mathf.FloorToInt(Gold / Mathf.Max(0.01f, offer.price * (1f - bonus)));
+            while (n > 0 && Cost(n, offer, bonus) > Gold) n--;
+            return Mathf.Max(0, n);
+        }
+
+        /// <summary>A green line for the preview that tells the player about the character's trade bonus.</summary>
+        static string BonusNote(CharacterAgent agent, bool selling)
+        {
+            float price = PriceBonus(agent);
+            float limit = LimitBonus(agent);
+            if (price <= 0f && limit <= 0f) return "";
+
+            var parts = new List<string>();
+            if (price > 0f) parts.Add(selling ? $"prices +{price:P0}" : $"prices -{price:P0}");
+            if (limit > 0f) parts.Add($"daily limits +{limit:P0}");
+
+            return $"\n<color=#7CFC7C>{agent.DisplayName} ({agent.CharacterSpecialty}): {string.Join(", ", parts)}</color>";
         }
 
         /// <summary>The trade may be refused at the moment the job ends (the merchant left meanwhile).</summary>
@@ -62,14 +106,14 @@ namespace _3DRPGPrototype
             List<TradeOffer> toBuy = buys.FindAll(o => o.item != null);
             List<TradeOffer> toSell = sells.FindAll(o => o.item != null);
 
-            if (toBuy.Count > 0) tabs.Add(BuildSellTab(toBuy));
-            if (toSell.Count > 0) tabs.Add(BuildBuyTab(toSell));
+            if (toBuy.Count > 0) tabs.Add(BuildSellTab(toBuy, agent));
+            if (toSell.Count > 0) tabs.Add(BuildBuyTab(toSell, agent));
 
             return tabs;
         }
 
         // ---------- The player sells ----------
-        CrisisTab BuildSellTab(List<TradeOffer> offers)
+        CrisisTab BuildSellTab(List<TradeOffer> offers, CharacterAgent agent)
         {
             var tab = new CrisisTab
             {
@@ -80,14 +124,16 @@ namespace _3DRPGPrototype
                 seconds = tradeSeconds
             };
 
+            float bonus = PriceBonus(agent);
+
             foreach (TradeOffer o in offers)
             {
                 TradeOffer offer = o;       // the lambda must not see a changing loop variable
 
                 tab.sliders.Add(new CrisisSlider
                 {
-                    label = $"{offer.item.displayName} ({offer.price} gold each)",
-                    max = () => Mathf.Min(State.storage.CountOf(offer.item.id), LeftToday(StationBuys, offer))
+                    label = $"{offer.item.displayName} ({offer.price * (1f + bonus):0.##} gold each)",
+                    max = () => Mathf.Min(State.storage.CountOf(offer.item.id), LeftToday(StationBuys, offer, agent))
                 });
             }
 
@@ -96,11 +142,12 @@ namespace _3DRPGPrototype
                 int gold = 0, units = 0;
                 for (int i = 0; i < offers.Count && i < values.Length; i++)
                 {
-                    gold += values[i] * offers[i].price;
+                    gold += Revenue(values[i], offers[i], bonus);
                     units += values[i];
                 }
 
-                return $"You get <b>{gold}</b> gold for {units} items\nGold in storage: {Gold} -> <b>{Gold + gold}</b>";
+                return $"You get <b>{gold}</b> gold for {units} items\nGold in storage: {Gold} -> <b>{Gold + gold}</b>" +
+                       BonusNote(agent, true);
             };
 
             tab.blockedReason = values =>
@@ -109,7 +156,7 @@ namespace _3DRPGPrototype
                 return "Choose what to sell.";
             };
 
-            tab.execute = (agent, values) =>
+            tab.execute = (a, values) =>
             {
                 if (!CanTradeNow())
                 {
@@ -117,16 +164,17 @@ namespace _3DRPGPrototype
                     return;
                 }
 
+                float b = PriceBonus(a);
                 int revenue = 0, units = 0;
 
                 for (int i = 0; i < offers.Count && i < values.Length; i++)
                 {
                     TradeOffer offer = offers[i];
-                    int n = Mathf.Min(values[i], State.storage.CountOf(offer.item.id), LeftToday(StationBuys, offer));
+                    int n = Mathf.Min(values[i], State.storage.CountOf(offer.item.id), LeftToday(StationBuys, offer, a));
                     if (n <= 0 || !State.storage.Remove(offer.item.id, n)) continue;
 
                     State.RecordTrade(Key(StationBuys, offer), n);
-                    revenue += n * offer.price;
+                    revenue += Revenue(n, offer, b);
                     units += n;
                 }
 
@@ -138,7 +186,7 @@ namespace _3DRPGPrototype
 
                 int leftover = State.storage.Add(Cfg.goldItem, revenue);
 
-                Debug.Log($"[Trade] {displayName}: sold {units} items for {revenue - leftover} gold");
+                Debug.Log($"[Trade] {displayName}: {a.DisplayName} sold {units} items for {revenue - leftover} gold (price bonus {b:P0})");
                 GameMessages.Show($"Sold {units} items for {revenue - leftover} gold", MessageKind.Success);
 
                 if (leftover > 0)
@@ -149,7 +197,7 @@ namespace _3DRPGPrototype
         }
 
         // ---------- The player buys ----------
-        CrisisTab BuildBuyTab(List<TradeOffer> offers)
+        CrisisTab BuildBuyTab(List<TradeOffer> offers, CharacterAgent agent)
         {
             var tab = new CrisisTab
             {
@@ -160,14 +208,16 @@ namespace _3DRPGPrototype
                 seconds = tradeSeconds
             };
 
+            float bonus = PriceBonus(agent);
+
             foreach (TradeOffer o in offers)
             {
                 TradeOffer offer = o;
 
                 tab.sliders.Add(new CrisisSlider
                 {
-                    label = $"{offer.item.displayName} ({offer.price} gold each)",
-                    max = () => Mathf.Min(LeftToday(StationSells, offer), Gold / offer.price)
+                    label = $"{offer.item.displayName} ({offer.price * (1f - bonus):0.##} gold each)",
+                    max = () => Mathf.Min(LeftToday(StationSells, offer, agent), MaxAffordable(offer, bonus))
                 });
             }
 
@@ -176,12 +226,13 @@ namespace _3DRPGPrototype
                 int cost = 0, units = 0;
                 for (int i = 0; i < offers.Count && i < values.Length; i++)
                 {
-                    cost += values[i] * offers[i].price;
+                    cost += Cost(values[i], offers[i], bonus);
                     units += values[i];
                 }
 
                 string color = cost <= Gold ? "#ffffff" : "#ff6666";
-                return $"You pay <color={color}><b>{cost}</b> gold</color> for {units} items\nGold in storage: {Gold} -> <b>{Gold - cost}</b>";
+                return $"You pay <color={color}><b>{cost}</b> gold</color> for {units} items\nGold in storage: {Gold} -> <b>{Gold - cost}</b>" +
+                       BonusNote(agent, false);
             };
 
             tab.blockedReason = values =>
@@ -189,7 +240,7 @@ namespace _3DRPGPrototype
                 int cost = 0, units = 0;
                 for (int i = 0; i < offers.Count && i < values.Length; i++)
                 {
-                    cost += values[i] * offers[i].price;
+                    cost += Cost(values[i], offers[i], bonus);
                     units += values[i];
                 }
 
@@ -198,7 +249,7 @@ namespace _3DRPGPrototype
                 return null;
             };
 
-            tab.execute = (agent, values) =>
+            tab.execute = (a, values) =>
             {
                 if (!CanTradeNow())
                 {
@@ -206,8 +257,10 @@ namespace _3DRPGPrototype
                     return;
                 }
 
+                float b = PriceBonus(a);
+
                 int total = 0;
-                for (int i = 0; i < offers.Count && i < values.Length; i++) total += values[i] * offers[i].price;
+                for (int i = 0; i < offers.Count && i < values.Length; i++) total += Cost(values[i], offers[i], b);
 
                 if (total > Gold)
                 {
@@ -220,7 +273,7 @@ namespace _3DRPGPrototype
                 for (int i = 0; i < offers.Count && i < values.Length; i++)
                 {
                     TradeOffer offer = offers[i];
-                    int n = Mathf.Min(values[i], LeftToday(StationSells, offer));
+                    int n = Mathf.Min(values[i], LeftToday(StationSells, offer, a));
                     if (n <= 0) continue;
 
                     // only what fits into the storage is bought (and paid)
@@ -233,13 +286,13 @@ namespace _3DRPGPrototype
                     if (stored <= 0) continue;
 
                     State.RecordTrade(Key(StationSells, offer), stored);
-                    cost += stored * offer.price;
+                    cost += Cost(stored, offer, b);
                     units += stored;
                 }
 
                 if (cost > 0) State.storage.Remove(Cfg.goldItem.id, cost);
 
-                Debug.Log($"[Trade] {displayName}: bought {units} items for {cost} gold");
+                Debug.Log($"[Trade] {displayName}: {a.DisplayName} bought {units} items for {cost} gold (price bonus {b:P0})");
                 if (units > 0) GameMessages.Show($"Bought {units} items for {cost} gold", MessageKind.Success);
             };
 

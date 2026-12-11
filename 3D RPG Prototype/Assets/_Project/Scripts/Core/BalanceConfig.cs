@@ -33,6 +33,12 @@ namespace _3DRPGPrototype
 
         [Tooltip("Added to the success chance of this kind of job (0.3 = +30 percentage points). Used by talks")]
         [Range(0f, 1f)] public float chanceBonus = 0f;
+
+        [Tooltip("Better trade prices (0.15 = +15% when selling, -15% when buying). Used by the trade windows")]
+        [Range(0f, 0.5f)] public float tradePriceBonus = 0f;
+
+        [Tooltip("Bigger daily trade limits (0.5 = +50%). Used by the trade windows")]
+        [Range(0f, 2f)] public float tradeLimitBonus = 0f;
     }
 
     /// <summary>All balance numbers in one asset, so tuning never needs code changes.</summary>
@@ -161,7 +167,7 @@ namespace _3DRPGPrototype
             new SpecialtyBonus { specialty = Specialty.Worker,   kind = JobKind.Carry,  speedMultiplier = 1.25f },
             new SpecialtyBonus { specialty = Specialty.Engineer, kind = JobKind.Repair, speedMultiplier = 1.5f, costMultiplier = 0.8f },
             new SpecialtyBonus { specialty = Specialty.Engineer, kind = JobKind.Craft,  speedMultiplier = 1.25f },
-            new SpecialtyBonus { specialty = Specialty.Diplomat, kind = JobKind.Talk,   speedMultiplier = 1.5f, chanceBonus = 0.3f },
+            new SpecialtyBonus { specialty = Specialty.Diplomat, kind = JobKind.Talk,   speedMultiplier = 1.5f, chanceBonus = 0.3f, tradePriceBonus = 0.15f, tradeLimitBonus = 0.5f },
         };
 
         /// <summary>Speed multiplier for a specialty doing a kind of job (1 when no row matches)</summary>
@@ -183,6 +189,20 @@ namespace _3DRPGPrototype
         {
             SpecialtyBonus row = FindBonus(specialty, kind);
             return row != null ? row.chanceBonus : 0f;
+        }
+
+        /// <summary>Trade price bonus for a specialty doing a kind of job (0 when no row matches).</summary>
+        public float TradePriceBonus(Specialty specialty, JobKind kind)
+        {
+            SpecialtyBonus row = FindBonus(specialty, kind);
+            return row != null ? row.tradePriceBonus : 0f;
+        }
+
+        /// <summary>Daily trade limit bonus for a specialty doing a kind of job (0 when no row matches).</summary>
+        public float TradeLimitBonus(Specialty specialty, JobKind kind)
+        {
+            SpecialtyBonus row = FindBonus(specialty, kind);
+            return row != null ? row.tradeLimitBonus : 0f;
         }
 
         SpecialtyBonus FindBonus(Specialty specialty, JobKind kind)

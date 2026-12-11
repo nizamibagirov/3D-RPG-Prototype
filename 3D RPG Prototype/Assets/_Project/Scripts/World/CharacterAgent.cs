@@ -71,6 +71,20 @@ namespace _3DRPGPrototype
             return gm != null && gm.Config != null ? gm.Config.ChanceBonus(specialty, kind) : 0f;
         }
 
+        /// <summary>Trade price bonus for a kind of job (for example a diplomat trades at better prices).</summary>
+        public float PriceBonusFor(JobKind kind)
+        {
+            var gm = GameManager.Instance;
+            return gm != null && gm.Config != null ? gm.Config.TradePriceBonus(specialty, kind) : 0f;
+        }
+
+        /// <summary>Daily trade limit bonus for a kind of job.</summary>
+        public float LimitBonusFor(JobKind kind)
+        {
+            var gm = GameManager.Instance;
+            return gm != null && gm.Config != null ? gm.Config.TradeLimitBonus(specialty, kind) : 0f;
+        }
+
         // Commands from outside
         public void MoveTo(Vector3 point)
         {

@@ -96,29 +96,49 @@ MonoBehaviour:
   defenseHalfPoints: 60
   maxEnemyPowerReduction: 0.6
   raidGateSplitSpread: 0.25
+  hungerPerDay: 20
+  staminaLossPerDay: 10
+  commanderMinStamina: 40
+  commanderMaxHunger: 70
+  commanderStaminaCost: 35
+  commanderHungerGain: 25
+  hungerPerPortion: 20
+  noCommanderPowerMultiplier: 0.5
+  nightSequenceSeconds: 14
+  raidMomentInNight: 0.45
   specialtyBonuses:
   - specialty: 1
     kind: 1
     speedMultiplier: 1.5
     costMultiplier: 1
     chanceBonus: 0
+    tradePriceBonus: 0
+    tradeLimitBonus: 0
   - specialty: 1
     kind: 2
     speedMultiplier: 1.25
     costMultiplier: 1
     chanceBonus: 0
+    tradePriceBonus: 0
+    tradeLimitBonus: 0
   - specialty: 3
     kind: 3
     speedMultiplier: 1.5
     costMultiplier: 0.8
     chanceBonus: 0
+    tradePriceBonus: 0
+    tradeLimitBonus: 0
   - specialty: 3
     kind: 4
     speedMultiplier: 1.25
     costMultiplier: 1
     chanceBonus: 0
+    tradePriceBonus: 0
+    tradeLimitBonus: 0
   - specialty: 2
     kind: 5
     speedMultiplier: 1.5
     costMultiplier: 1
     chanceBonus: 0.3
+    tradePriceBonus: 0.15
+    tradeLimitBonus: 0.5
