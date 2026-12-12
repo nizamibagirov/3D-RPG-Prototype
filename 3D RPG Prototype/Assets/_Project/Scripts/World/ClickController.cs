@@ -115,7 +115,8 @@ namespace _3DRPGPrototype
                 || CrisisWindow.PointerOver
                 || NightWindow.PointerOver
                 || NightSequence.Blocking
-                || MorningWindow.PointerOver;
+                || MorningWindow.PointerOver
+                || GameEndWindow.PointerOver;
         }
 
         bool TryRaycast(out RaycastHit hit)

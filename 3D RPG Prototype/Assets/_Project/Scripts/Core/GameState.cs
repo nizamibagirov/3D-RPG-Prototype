@@ -112,6 +112,13 @@ namespace _3DRPGPrototype
         // the bridge
         public BridgeState bridge = new BridgeState();
 
+        // the war and the end of the game
+        public GameResult result;           // None while the game is running
+        public int resultDay;
+        public string resultText;
+        public int enemyVillageLosses;      // enemy defenders killed in the earlier assaults
+        public int assaultsLaunched;
+
         /// <summary>How much was traded today under this key.</summary>
         public int TradedToday(string key)
         {

@@ -92,6 +92,21 @@ MonoBehaviour:
   defenseHalfPoints: 60
   maxEnemyPowerReduction: 0.6
   raidGateSplitSpread: 0.25
+  assaultItems:
+  - item: {fileID: 11400000, guid: ca59f78c68750a746b1af19fde253a6d, type: 2}
+    powerPoints: 25
+  - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    powerPoints: 2
+  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    powerPoints: 1
+  assaultHalfPoints: 80
+  maxAssaultPowerBonus: 0.6
+  assaultCommanderBonus: 0.2
+  enemyBaseDefenders: 150
+  enemyDefendersPerDay: 2
+  enemyVillagePower: 1.2
+  defeatPopulation: 40
+  defeatRaidsLost: 5
   hungerPerDay: 20
   staminaLossPerDay: 10
   commanderMinStamina: 40

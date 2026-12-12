@@ -148,6 +148,23 @@ namespace _3DRPGPrototype
         [Tooltip("How unevenly the raiders split between the gates (0 = always half and half)")]
         [Range(0f, 0.9f)] public float raidGateSplitSpread = 0.25f;
 
+        [Header("Final assault")]
+        [Tooltip("Supplies the army takes from the storage (cannons, iron, food...")]
+        public List<AssaultItem> assaultItems = new List<AssaultItem>();
+        [Tooltip("Supply points at which the army's power bonus reaches half of its maximum")]
+        [Min(1f)] public float assaultHalfPoints = 80f;
+        [Range(0f, 2f)] public float maxAssaultPowerBonus = 0.6f;           // +60% power at most from supplies
+        [Range(0f, 1f)] public float assaultCommanderBonus = 0.2f;           // a fit commander leads the army: +20% power
+        [Min(1)] public int enemyBaseDefenders = 150;                   // defenders of the enemy village on day 1
+        [Min(0f)] public float enemyDefendersPerDay = 2f;               // growth per day
+        [Min(0.1f)] public float enemyVillagePower = 1.2f;              // the enemy fights from behind walls
+
+        [Header("Game end")]
+        [Tooltip("The village falls when the people are fewer than this")]
+        [Min(0)] public int defeatPopulation = 40;
+        [Tooltip("The village falls after this many lost raids (0 = never)")]
+        [Min(0)] public int defeatRaidsLost = 5;
+
         [Header("Night and vitals")]
         [Range(0f, 100f)] public float hungerPerDay = 20f;        // every character gets this much hungrier each day
         [Range(0f, 100f)] public float staminaLossPerDay = 10f;     // and this much more tired

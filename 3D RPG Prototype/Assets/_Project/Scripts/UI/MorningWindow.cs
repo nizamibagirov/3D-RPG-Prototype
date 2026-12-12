@@ -131,6 +131,19 @@ namespace _3DRPGPrototype
 
             GUILayout.Label($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>", richStyle);
 
+            // the bridge and the enemy village
+            if (BridgeBuilding.Instance != null)
+            {
+                BridgeBuilding bridge = BridgeBuilding.Instance;
+                GUILayout.Label(state.bridge.built
+                    ? "Bridge: <color=#7CFC7C>rebuilt, the way to the enemy village is open</color>"
+                    : $"Bridge: <b>{state.bridge.stage}/{bridge.StageCount}</b> stages finished", richStyle);
+            }
+
+            if (state.bridge.built && WarManager.Instance != null)
+                GUILayout.Label($"Enemy village: about <b>{WarManager.Instance.EnemyDefenders}</b> defenders. " +
+                                "The war room can launch the final assault.", richStyle);
+
             // tasks
             GUILayout.Space(6);
             GUILayout.Label("<b>Today's tasks</b>", richStyle);
