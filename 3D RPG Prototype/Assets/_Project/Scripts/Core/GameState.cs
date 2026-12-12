@@ -109,6 +109,9 @@ namespace _3DRPGPrototype
         public int lastMerchantDay;                 // the day of the last caravan visit
         public List<TradeRecord> tradeLedger = new List<TradeRecord>();
 
+        // the bridge
+        public BridgeState bridge = new BridgeState();
+
         /// <summary>How much was traded today under this key.</summary>
         public int TradedToday(string key)
         {
