@@ -18,6 +18,12 @@ namespace _3DRPGPrototype
         public TaskDatabase Tasks => taskDatabase;
         public GameState State { get; private set; }
 
+        /// <summary>True when this game was started from a save file (the scene was reloaded for it).</summary>
+        public bool LoadedFromSave { get; private set; }
+
+        /// <summary>The save this game was loaded from (null for a new game).</summary>
+        public SaveData LoadedData { get; private set; }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -34,7 +40,22 @@ namespace _3DRPGPrototype
                 return;
             }
 
-            State = CreateNewState();
+            // a pending load replaces the new game: every other system reads the state in its own Awake/Start,
+            // so they all start from the loaded numbers
+            if (SaveSystem.TryTakePending(out SaveData loaded))
+            {
+                State = loaded.state;
+                LoadedFromSave = true;
+                LoadedData = loaded;
+
+                if (State.storage == null) State.storage = new Inventory(config.storageSlots);
+
+                Debug.Log($"[Save] Loaded game: day {State.day}, {State.phase}");
+            }
+            else
+            {
+                State = CreateNewState();
+            }
         }
 
         GameState CreateNewState()

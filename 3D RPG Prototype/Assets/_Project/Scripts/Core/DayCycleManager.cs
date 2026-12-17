@@ -15,7 +15,24 @@ namespace _3DRPGPrototype
         {
             game = GetComponent<GameManager>();
             clock = new GameClock(game.State);
-            EnterPhase(Phase.Morning);
+
+            if (game.LoadedFromSave) Resume();
+            else EnterPhase(Phase.Morning);
+        }
+
+        /// <summary>
+        /// A loaded game continues in the saved phase at the saved time. No phase event is raised:
+        /// the systems already start from the loaded state (a raid is never re-rolled, the tasks are not regenerated).
+        /// </summary>
+        void Resume()
+        {
+            Phase phase = game.State.phase;
+            float elapsed = game.State.phaseElapsed;
+
+            clock.Begin(DurationOf(phase));      // Begin sets the elapsed time to 0
+            game.State.phaseElapsed = clock.IsTimed ? Mathf.Min(elapsed, clock.Duration) : 0f;
+
+            Debug.Log($"Phase resumed: {phase}, Day {game.State.day}, {game.State.phaseElapsed:0} s elapsed");
         }
 
         // Update is called once per frame

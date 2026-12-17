@@ -86,6 +86,19 @@ namespace _3DRPGPrototype
         }
 
         // Commands from outside
+
+        /// <summary>Puts the character at a place at once (used when a game is loaded).</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            CancelCurrent();
+
+            if (nav != null && nav.enabled) nav.Warp(position);
+            else transform.position = position;
+
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            State = AgentState.Idle;
+        }
+
         public void MoveTo(Vector3 point)
         {
             CancelCurrent();

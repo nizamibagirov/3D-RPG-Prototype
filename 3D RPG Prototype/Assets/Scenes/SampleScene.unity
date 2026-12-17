@@ -508,6 +508,8 @@ GameObject:
   - component: {fileID: 238113431}
   - component: {fileID: 238113435}
   - component: {fileID: 238113434}
+  - component: {fileID: 238113437}
+  - component: {fileID: 238113436}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -910,6 +912,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d75e78b2c621f554bb8b78949a929b23, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.WarManager
+--- !u!114 &238113436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e41f656a27e3c6a479e868587d56df68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.GameMenu
+--- !u!114 &238113437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238113404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bea821d0a34ec2148a155b2b25f5ed6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.SaveManager
 --- !u!1 &244600845
 GameObject:
   m_ObjectHideFlags: 0
