@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace _3DRPGPrototype
 {
@@ -23,48 +24,77 @@ namespace _3DRPGPrototype
     {
         public static OrderWindow Instance { get; private set; }
 
-        /// <summary>True while the mouse is over the window (the click controller must ignore clicks then).</summary>
-        public static bool PointerOver { get; private set; }
+        [SerializeField] OrderWindowView windowPrefab;
 
-        const float Width = 460f;
-        const float Height = 380f;
+        static readonly Color SelectedColor = new Color(0.29f, 0.44f, 0.71f, 1f);
+
+        OrderWindowView view;
+        Color baseColor = new Color(0.20f, 0.22f, 0.28f, 1f);
+        readonly List<Button> optionButtons = new List<Button>();
+
 
         CharacterAgent agent;
         Transform counterpart;
         float maxDistance;
-        string title;
         Func<List<OrderOption>> optionsProvider;
 
         bool isOpen;
+        bool refreshing;
         int selected;
         int quantity = 1;
-        GUIStyle richStyle;
-
-        Rect WindowRect => new Rect((Screen.width - Width) * 0.5f, 90f, Width, Height);
+        float nextRefresh;
 
         private void Awake()
         {
             Instance = this;
         }
 
+        private void Start()
+        {
+            if (windowPrefab == null || HudRoot.Instance == null)
+            {
+                Debug.LogError("OrderWindow: the window prefab is not assigned or there is no HudRoot in the scene.");
+                enabled = false;
+                return;
+            }
+
+            view = Instantiate(windowPrefab, HudRoot.Instance.transform);
+
+            // the normal color of the option buttons comes from the prefab
+            if (view.optionButtonPrefab != null) baseColor = view.optionButtonPrefab.colors.normalColor;
+
+            view.startButton.onClick.AddListener(OnStart);
+            view.closeButton.onClick.AddListener(Close);
+            view.quantitySlider.wholeNumbers = true;
+            view.quantitySlider.onValueChanged.AddListener(OnQuantityChanged);
+
+            view.gameObject.SetActive(false);
+        }
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            PointerOver = false;
         }
 
         public void Open(CharacterAgent agent, Transform counterpart, float maxDistance, string title,
                          Func<List<OrderOption>> optionsProvider)
         {
+            if (view == null) return;
+
             this.agent = agent;
             this.counterpart = counterpart;
             this.maxDistance = maxDistance;
-            this.title = title;
             this.optionsProvider = optionsProvider;
 
             selected = 0;
             quantity = 1;
             isOpen = true;
+
+            view.title.text = $"<b>{title}</b>";
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+
+            Refresh();
         }
 
         public void Close()
@@ -72,7 +102,8 @@ namespace _3DRPGPrototype
             isOpen = false;
             agent = null;
             optionsProvider = null;
-            PointerOver = false;
+
+            if (view != null) view.gameObject.SetActive(false);
         }
 
         /// <summary>Colored requirement line: green when enough, red when missing.</summary>
@@ -84,7 +115,6 @@ namespace _3DRPGPrototype
 
         private void Update()
         {
-            PointerOver = false;
             if (!isOpen) return;
 
             // close when the character walks away or another character is selected
@@ -95,14 +125,10 @@ namespace _3DRPGPrototype
                 return;
             }
 
-            if (Mouse.current != null)
+            if (Time.unscaledTime >= nextRefresh)
             {
-                Vector2 m = Mouse.current.position.ReadValue();
-                Rect r = WindowRect;
-
-                // IMGUI y starts at the top, the mouse position y starts at the bottom
-                PointerOver = m.x >= r.xMin && m.x <= r.xMax &&
-                              m.y >= Screen.height - r.yMax && m.y <= Screen.height - r.yMin;
+                nextRefresh = Time.unscaledTime + 0.1f;
+                Refresh();
             }
         }
 
@@ -115,73 +141,114 @@ namespace _3DRPGPrototype
             return d.magnitude > maxDistance;
         }
 
-        void OnGUI()
+        // ---------- Showing the options ----------
+        void Refresh()
         {
             if (!isOpen || optionsProvider == null) return;
 
             List<OrderOption> options = optionsProvider();
             if (options == null || options.Count == 0) return;
 
+            refreshing = true;
+
             selected = Mathf.Clamp(selected, 0, options.Count - 1);
 
-            if (richStyle == null)
-                richStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
+            // one button per option
+            while (optionButtons.Count < options.Count)
+            {
+                Button button = Instantiate(view.optionButtonPrefab, view.optionsContainer);
+                int index = optionButtons.Count;
+                button.onClick.AddListener(() => Select(index));
+                optionButtons.Add(button);
+            }
 
-            GUILayout.BeginArea(WindowRect, GUI.skin.box);
+            while (optionButtons.Count > options.Count)
+            {
+                GameObject last = optionButtons[optionButtons.Count - 1].gameObject;
+                last.SetActive(false);                      // leaves the layout at once
+                Destroy(last);
+                optionButtons.RemoveAt(optionButtons.Count - 1);
+            }
 
-            GUILayout.Label($"<b>{title}</b>", richStyle);
-            GUILayout.Space(4);
-
-            // option list
             for (int i = 0; i < options.Count; i++)
             {
-                bool on = GUILayout.Toggle(selected == i, options[i].label, "Button");
-                if (on && selected != i)
-                {
-                    selected = i;
-                    quantity = 1;
-                }
+                SetText(optionButtons[i].GetComponentInChildren<TMP_Text>(true), options[i].label);
+                SetNormalColor(optionButtons[i], i == selected ? SelectedColor : baseColor);
             }
 
+            // the chosen option
             OrderOption option = options[selected];
+            SetText(view.details, option.details);
 
-            GUILayout.Space(6);
-            GUILayout.Label(option.details, richStyle);
-            GUILayout.FlexibleSpace();
+            bool canOrder = option.maxQuantity > 0;
+            view.cannotOrder.gameObject.SetActive(!canOrder);
+            view.quantityGroup.SetActive(canOrder);
+            view.startButton.interactable = canOrder;
 
-            if (option.maxQuantity <= 0)
-            {
-                GUILayout.Label("<color=#ff6666>Cannot be ordered now (missing materials or people).</color>", richStyle);
-            }
-            else
+            if (canOrder)
             {
                 quantity = Mathf.Clamp(quantity, 1, option.maxQuantity);
-                GUILayout.Label($"Quantity: {quantity} / {option.maxQuantity}");
 
-                if (option.maxQuantity > 1)
-                    quantity = Mathf.RoundToInt(GUILayout.HorizontalSlider(quantity, 1, option.maxQuantity));
+                SetText(view.quantityLabel, $"Quantity: {quantity} / {option.maxQuantity}");
 
-                GUILayout.Label($"Total time: {quantity * option.secondsPerUnit:0.#} s");
+                view.quantitySlider.gameObject.SetActive(option.maxQuantity > 1);
+                view.quantitySlider.minValue = 1;
+                view.quantitySlider.maxValue = option.maxQuantity;
+                view.quantitySlider.SetValueWithoutNotify(quantity);
+
+                SetText(view.timeLabel, $"Total time: {quantity * option.secondsPerUnit:0.#} s");
             }
 
-            GUILayout.Space(6);
-            GUILayout.BeginHorizontal();
+            refreshing = false;
+        }
 
-            GUI.enabled = option.maxQuantity > 0;
-            if (GUILayout.Button("Start"))
-            {
-                Action<int> start = option.start;
-                int chosen = quantity;
+        void Select(int index)
+        {
+            selected = index;
+            quantity = 1;
+            Refresh();
+        }
 
-                Close();                          // close first: starting the order may change what we show
-                start?.Invoke(chosen);
-            }
-            GUI.enabled = true;
+        void OnQuantityChanged(float value)
+        {
+            if (refreshing) return;         // the window itself moved the slider
 
-            if (GUILayout.Button("Close")) Close();
+            quantity = Mathf.RoundToInt(value);
+            Refresh();
+        }
 
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
+        void OnStart()
+        {
+            if (!isOpen || optionsProvider == null) return;
+
+            List<OrderOption> options = optionsProvider();
+            if (options == null || options.Count == 0) return;
+
+            OrderOption option = options[Mathf.Clamp(selected, 0, options.Count - 1)];
+            if (option.maxQuantity <= 0) return;
+
+            Action<int> start = option.start;
+            int chosen = Mathf.Clamp(quantity, 1, option.maxQuantity);
+
+            Close();                          // close first: starting the order may change what we show
+            start?.Invoke(chosen);
+        }
+
+        // ---------- Small helpers ----------
+        static void SetText(TMP_Text label, string text)
+        {
+            if (label != null && label.text != text) label.text = text;
+        }
+
+        // the "selected" color is set too, otherwise a clicked button would show the selected color of the prefab
+        static void SetNormalColor(Button button, Color color)
+        {
+            ColorBlock colors = button.colors;
+            if (colors.normalColor == color) return;
+
+            colors.normalColor = color;
+            colors.selectedColor = color;
+            button.colors = colors;
         }
     }
 }

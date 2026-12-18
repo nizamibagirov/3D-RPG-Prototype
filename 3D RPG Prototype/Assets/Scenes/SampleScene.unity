@@ -764,6 +764,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93b167ff3d38ce54dbc4f7c22721a45e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.OrderWindow
+  windowPrefab: {fileID: 4548689117692336835, guid: 2d13eaee58fb7cb4bbd00f3f84e9bc72, type: 3}
 --- !u!114 &238113424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -800,6 +801,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35970236cb95bca459094b00dc7a189f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.CrisisWindow
+  windowPrefab: {fileID: 1971839696898040846, guid: 72889c22cdbd3c440bde7f3dc105ff3b, type: 3}
 --- !u!114 &238113427
 MonoBehaviour:
   m_ObjectHideFlags: 0

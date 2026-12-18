@@ -111,8 +111,6 @@ namespace _3DRPGPrototype
         bool CheckPointerOverUI()
         {
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()
-                || OrderWindow.PointerOver
-                || CrisisWindow.PointerOver
                 || NightWindow.PointerOver
                 || NightSequence.Blocking
                 || MorningWindow.PointerOver
