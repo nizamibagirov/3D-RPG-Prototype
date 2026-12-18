@@ -2,48 +2,66 @@ using UnityEngine;
 
 namespace _3DRPGPrototype
 {
-    /// <summary>Temporary IMGUI tooltip near the mouse for the hovered interactable. Replaced in the UI pass.</summary>
+    /// <summary>Logic of the tooltip (the look is in the HudRoot object).</summary>
     public class HoverTooltip : MonoBehaviour
     {
         [SerializeField] ClickController click;
 
-        GUIStyle style;
+        const float MaxWidth = 340f;
+        const float PadX = 10f;
+        const float PadY = 7f;
+
+        string lastText;
 
         void Awake()
         {
             if (click == null) click = FindAnyObjectByType<ClickController>();
         }
 
-        void OnGUI()
+        // after the ClickController.Update, which finds the hovered object
+        private void LateUpdate()
         {
-            if (click == null || click.Hovered == null) return;
+            HudRoot hud = HudRoot.Instance;
+            if (hud == null) return;
 
-            CharacterAgent viewer = CharacterRoster.Instance != null ? CharacterRoster.Instance.Selected : null;
-            string text = click.Hovered.GetHoverText(viewer);
-            if (string.IsNullOrEmpty(text)) return;
-
-            if (style == null)
+            string text = null;
+            if (click != null && click.Hovered != null)
             {
-                style = new GUIStyle(GUI.skin.box)
-                {
-                    richText = true,
-                    wordWrap = true,
-                    fontSize = 14,
-                    alignment = TextAnchor.UpperLeft,
-                    padding = new RectOffset(8, 8, 6, 6)
-                };
+                CharacterAgent viewer = CharacterRoster.Instance != null ? CharacterRoster.Instance.Selected : null;
+                text = click.Hovered.GetHoverText(viewer);
             }
 
-            var content = new GUIContent(text);
-            // a little extra room: bold rich text is drawn slightly wider than CalcSize measures
-            float width = Mathf.Min(300f, style.CalcSize(content).x + 12f);
-            float height = style.CalcHeight(content, width);
+            RectTransform panel = hud.tooltipPanel;
 
-            Vector2 mouse = click.PointerPosition;
-            float x = Mathf.Min(mouse.x + 18f, Screen.width - width - 4f);
-            float y = Mathf.Min(Screen.height - mouse.y + 18f, Screen.height - height - 4f);   // IMGUI y starts at the top
+            if (string.IsNullOrEmpty(text))
+            {
+                if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
+                return;
+            }
 
-            GUI.Box(new Rect(x, y, width, height), content, style);
+            if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
+
+            if (text != lastText)
+            {
+                hud.tooltipLabel.text = text;
+                lastText = text;
+            }
+
+            // size from the wrapped text
+            Vector2 preferred = hud.tooltipLabel.GetPreferredValues(text, MaxWidth - 2f * PadX, 0f);
+            float width = Mathf.Min(MaxWidth, preferred.x + 2f * PadX + 4f);
+            float height = preferred.y + 2f * PadY;
+            panel.sizeDelta = new Vector2(width, height);
+
+            // near the mouse, inside the screen (canvas units, origin at the bottom-left)
+            float scale = hud.Canvas.scaleFactor;
+            Vector2 mouse = click.PointerPosition / scale;
+            float screenWidth = Screen.width / scale;
+            float screenHeight = Screen.height / scale;
+
+            float x = Mathf.Min(mouse.x + 18f, screenWidth - width - 4f);
+            float top = Mathf.Clamp(mouse.y - 18f, height + 4f, screenHeight - 4f);
+            panel.anchoredPosition = new Vector2(x, top);
         }
     }
 }

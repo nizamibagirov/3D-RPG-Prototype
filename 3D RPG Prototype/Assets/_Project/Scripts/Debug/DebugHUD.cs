@@ -1,10 +1,18 @@
 using UnityEngine;
+using System.Text;
 using _3DRPGPrototype;
 
+/// <summary>Logic of the day/phase panel (the look is in the DebugPanel prefab).</summary>
 public class DebugHUD : MonoBehaviour
 {
+    [SerializeField] DebugPanelView panelPrefab;
+
     GameManager game;
     DayCycleManager cycle;
+    DebugPanelView view;
+
+    readonly StringBuilder text = new StringBuilder();
+    float nextRefresh;
 
     private void Awake()
     {
@@ -12,58 +20,49 @@ public class DebugHUD : MonoBehaviour
         cycle = GetComponent<DayCycleManager>();
     }
 
-    private void OnGUI()
+    private void Start()
     {
-        if (game == null || game.State == null ||
-            cycle == null || cycle.Clock == null)
+        if (panelPrefab == null || HudRoot.Instance == null)
+        {
+            Debug.LogError("DebugHUD: the panel prefab is not assigned or there is no HudRoot in the scene");
+            enabled = false;
             return;
+        }
 
-        var s = game.State;
-        var clock = cycle.Clock;
+        view = HudRoot.Instance.AddPanel(panelPrefab, HudSide.Left, 0);
 
-        GUILayout.BeginArea(new Rect(10, 10, 340, 360), GUI.skin.box);
+        view.nextPhase.onClick.AddListener(() => cycle.NextPhase());
+        view.speed1.onClick.AddListener(() => Time.timeScale = 1f);
+        view.speed5.onClick.AddListener(() => Time.timeScale = 5f);
+        view.speed20.onClick.AddListener(() => Time.timeScale = 20f);
+    }
 
-        // Day and Phase
-        GUILayout.Label($"Day: {s.day} | Phase: {s.phase}");
+    private void Update()
+    {
+        // the text is rebuilt a few times per second, not every frame
+        if (Time.unscaledTime < nextRefresh) return;
+        nextRefresh = Time.unscaledTime + 0.2f;
 
-        // Remaining time
-        if(clock.IsTimed)
-            GUILayout.Label($"Remaining: {cycle.Clock.Remaining:0}s");
-        else
-            GUILayout.Label("Meeting: Waiting for player skip");
+        if (game == null || game.State == null || cycle == null || cycle.Clock == null) return;
 
-        // Population info
-        GUILayout.Label($"People: {s.population.civilians} + {s.population.conscripts} + {s.population.soldiers} = {s.population.Total}");
+        GameState s = game.State;
+        GameClock clock = cycle.Clock;
 
-        // Storage: Only shows items more than 0
-        GUILayout.Space(6);
-        GUILayout.Label("Storage:");
-        foreach (var item in game.Items.All)
+        text.Clear();
+        text.AppendLine($"<b>Day {s.day}</b>  |  {s.phase}");
+        text.AppendLine(clock.IsTimed ? $"Remaining: {clock.Remaining:0}s" : "Waiting for the player");
+        text.AppendLine($"People: {s.population.civilians} + {s.population.conscripts} + {s.population.soldiers} = {s.population.Total}");
+
+        text.AppendLine();
+        text.AppendLine("<b>Storage</b>");
+        foreach (ItemData item in game.Items.All)
         {
             if (item == null) continue;
             int n = s.storage.CountOf(item.id);
-            if (n > 0) GUILayout.Label($" {item.displayName}: {n}");
+            if (n > 0) text.AppendLine($"  {item.displayName}: {n}");
         }
 
-        GUILayout.Space(8);
-        // Next phase button
-        if (GUILayout.Button("Next Phase")) cycle.NextPhase();
-
-        // Game speed buttons
-        GUILayout.BeginHorizontal();
-
-        if (GUILayout.Button("1x"))
-            Time.timeScale = 1f;
-
-        if (GUILayout.Button("5x"))
-            Time.timeScale = 5f;
-
-        if (GUILayout.Button("20x"))
-            Time.timeScale = 20f;
-
-        GUILayout.EndHorizontal();
-
-        GUILayout.EndArea();
+        view.info.text = text.ToString().TrimEnd();
     }
 
     void OnDestroy()

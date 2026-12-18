@@ -3,21 +3,24 @@ using UnityEngine;
 
 namespace _3DRPGPrototype
 {
-    /// <summary>Temporary IMGUI list of short on-screen messages. Replaced by real UI in the UI pass.</summary>
+    /// <summary>Logic of the message feed (the look is in the MessageEntry prefab).</summary>
     public class MessageFeed : MonoBehaviour
     {
         class Entry
         {
-            public string text;
-            public MessageKind kind;
+            public MessageEntryView view;
             public float time;
         }
 
+        [SerializeField] MessageEntryView entryPrefab;
         [SerializeField] float lifetime = 4f;
         [SerializeField] int maxVisible = 5;
 
+        static readonly Color InfoColor = new Color(0.92f, 0.92f, 0.95f);
+        static readonly Color SuccessColor = new Color(0.60f, 1.00f, 0.60f);
+        static readonly Color WarningColor = new Color(1.00f, 0.80f, 0.40f);
+
         readonly List<Entry> entries = new List<Entry>();
-        GUIStyle style;
 
         private void OnEnable()
         {
@@ -31,51 +34,36 @@ namespace _3DRPGPrototype
 
         void Add(string text, MessageKind kind)
         {
-            entries.Add(new Entry { text = text, kind = kind, time = Time.unscaledTime });
+            if (entryPrefab == null || HudRoot.Instance == null) return;
+
+            MessageEntryView view = Instantiate(entryPrefab, HudRoot.Instance.messageContainer);
+            view.label.text = text;
+            view.label.color = kind == MessageKind.Success ? SuccessColor
+                             : kind == MessageKind.Warning ? WarningColor
+                             : InfoColor;
+
+            entries.Add(new Entry { view = view, time = Time.unscaledTime });
 
             // keep only the newest messages
-            while (entries.Count > maxVisible) entries.RemoveAt(0);
+            while (entries.Count > maxVisible) Remove(0);
         }
 
-        private void OnGUI()
+        void Remove(int index)
         {
-            entries.RemoveAll(e => Time.unscaledTime - e.time > lifetime);
-            if (entries.Count == 0) return;
-
-            if (style == null)
-            {
-                style = new GUIStyle(GUI.skin.box)
-                {
-                    fontSize = 16,
-                    alignment = TextAnchor.MiddleCenter,
-                    wordWrap = true
-                };
-            }
-
-            const float width = 560f;
-            const float lineHeight = 30f;
-            float x = (Screen.width - width) * 0.5f;
-            float y = Screen.height - 70f - entries.Count * (lineHeight + 4f);
-
-            Color oldColor = GUI.color;             // GUI.color is global: save and restore
-
-            foreach (Entry entry in entries)
-            {
-                float age = Time.unscaledTime - entry.time;
-                float alpha = Mathf.Clamp01(lifetime - age);    // fades out during the last second
-
-                Color tint = entry.kind == MessageKind.Success ? new Color(0.6f, 1f, 0.6f)
-                    : entry.kind == MessageKind.Warning ? new Color(1f, 0.8f, 0.4f)
-                    : Color.white;
-                tint.a = alpha;
-
-                GUI.color = tint;
-                GUI.Box(new Rect(x, y, width, lineHeight), entry.text, style);
-                y += lineHeight + 4f;
-            }
-
-            GUI.color = oldColor;
+            entries[index].view.gameObject.SetActive(false);     // leaves the layout at once
+            Destroy(entries[index].view.gameObject);
+            entries.RemoveAt(index);
         }
 
+        private void Update()
+        {
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                float age = Time.unscaledTime - entries[i].time;
+
+                if (age > lifetime) Remove(i);
+                else entries[i].view.group.alpha = Mathf.Clamp01(lifetime - age);   // fades during the last second
+            }
+        }
     }
 }
