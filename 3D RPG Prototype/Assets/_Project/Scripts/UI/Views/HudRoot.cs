@@ -20,6 +20,12 @@ namespace _3DRPGPrototype
         public RectTransform tooltipPanel;
         public TextMeshProUGUI tooltipLabel;
 
+        // the canvas of the modal windows (Morning, Night, GameEnd, GameMenu, NightSequence)
+        public RectTransform modalContainer;
+
+        // the prefab of the text above a character
+        public AgentLabelView agentLabelPrefab;
+
         public Canvas Canvas { get; private set; }
 
         readonly Dictionary<Transform, int> orders = new Dictionary<Transform, int>();

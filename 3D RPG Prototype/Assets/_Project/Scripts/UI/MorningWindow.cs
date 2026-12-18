@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 
 namespace _3DRPGPrototype
@@ -13,10 +14,13 @@ namespace _3DRPGPrototype
         /// <summary>True while the window is open (the clicks in the world are ignored).</summary>
         public static bool PointerOver => Instance != null && Instance.isOpen;
 
-        const float Width = 580f;
+        [SerializeField] MorningWindowView windowPrefab;
 
+        MorningWindowView view;
         bool isOpen;
-        GUIStyle richStyle;
+        float nextRefresh;
+        readonly StringBuilder text = new StringBuilder();
+
 
         void Awake()
         {
@@ -25,11 +29,25 @@ namespace _3DRPGPrototype
 
         void Start()
         {
+            if (windowPrefab == null || HudRoot.Instance == null || HudRoot.Instance.modalContainer == null)
+            {
+                Debug.LogError("MorningWindow: the window prefab is not assigned or the HudRoot has no Modal Container.");
+                enabled = false;
+                return;
+            }
+
+            view = Instantiate(windowPrefab, HudRoot.Instance.modalContainer);
+            view.startButton.onClick.AddListener(OnStartDay);
+            view.planButton.onClick.AddListener(() => isOpen = false);
+            view.reopenButton.onClick.AddListener(() => { isOpen = true; Refresh(); });
+
             GameEvents.OnPhaseChanged += OnPhaseChanged;
 
             // the first morning of the game may already have started
             GameState state = GameManager.Instance != null ? GameManager.Instance.State : null;
             if (state != null && state.phase == Phase.Morning) Open();
+
+            ApplyVisibility();
         }
 
         void OnDestroy()
@@ -51,9 +69,43 @@ namespace _3DRPGPrototype
             if (CrisisWindow.Instance != null) CrisisWindow.Instance.Close();
             if (OrderWindow.Instance != null) OrderWindow.Instance.Close();
             if (TransferWindow.Instance != null) TransferWindow.Instance.Close();
+
+            if (view != null) Refresh();
         }
 
-        void OnGUI()
+        void OnStartDay()
+        {
+            isOpen = false;
+
+            DayCycleManager cycle = GameManager.Instance.GetComponent<DayCycleManager>();
+            if (cycle != null) cycle.NextPhase();
+        }
+
+        void Update()
+        {
+            if (view == null) return;
+
+            ApplyVisibility();
+
+            if (isOpen && Time.unscaledTime >= nextRefresh)
+            {
+                nextRefresh = Time.unscaledTime + 0.2f;
+                Refresh();
+            }
+        }
+
+        void ApplyVisibility()
+        {
+            GameManager gm = GameManager.Instance;
+            bool morning = gm != null && gm.State != null && gm.State.phase == Phase.Morning;
+
+            UIHelper.SetActive(view.modal, isOpen);
+
+            // a small button brings the report back while the morning waits
+            UIHelper.SetActive(view.reopenButton.gameObject, !isOpen && morning && !NightSequence.Blocking);
+        }
+
+        void Refresh()
         {
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State == null) return;
@@ -61,28 +113,9 @@ namespace _3DRPGPrototype
             GameState state = gm.State;
             BalanceConfig cfg = gm.Config;
 
-            GUI.depth = -5;
+            UIHelper.SetText(view.title, $"<b>Day {state.day} - Morning</b>");
 
-            if (!isOpen)
-            {
-                // a small button to bring the report back while the morning waits
-                if (state.phase == Phase.Morning && !NightSequence.Blocking)
-                {
-                    if (GUI.Button(new Rect((Screen.width - 150f) * 0.5f, 8f, 150f, 26f), "Morning report")) isOpen = true;
-                }
-                return;
-            }
-
-            if (richStyle == null)
-                richStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
-
-            float height = 400f + state.dailyTasks.Count * 22f;
-            var rect = new Rect((Screen.width - Width) * 0.5f, Mathf.Max(10f, (Screen.height - height) * 0.5f), Width, height);
-
-            GUILayout.BeginArea(rect, GUI.skin.box);
-
-            GUILayout.Label($"<b>Day {state.day} - Morning</b>", richStyle);
-            GUILayout.Space(4);
+            text.Clear();
 
             // last night
             NightManager night = gm.GetComponent<NightManager>();
@@ -90,21 +123,21 @@ namespace _3DRPGPrototype
             if (last != null && state.day > 1)
             {
                 if (!last.raid)
-                    GUILayout.Label("Last night: <color=#7CFC7C>a quiet night</color>", richStyle);
+                    text.AppendLine("Last night: <color=#7CFC7C>a quiet night</color>");
                 else if (last.breached)
-                    GUILayout.Label($"Last night: <color=#FF6666>{last.enemies} raiders broke through</color>, soldiers lost {last.soldiersLost}", richStyle);
+                    text.AppendLine($"Last night: <color=#FF6666>{last.enemies} raiders broke through</color>, soldiers lost {last.soldiersLost}");
                 else
-                    GUILayout.Label($"Last night: <color=#7CFC7C>{last.enemies} raiders repelled</color>, soldiers lost {last.soldiersLost}", richStyle);
+                    text.AppendLine($"Last night: <color=#7CFC7C>{last.enemies} raiders repelled</color>, soldiers lost {last.soldiersLost}");
             }
 
             // people
             UnrestManager unrest = gm.GetComponent<UnrestManager>();
             int crowd = unrest != null ? unrest.Crowd : 0;
             PopulationState p = state.population;
-            GUILayout.Label($"People: villagers <b>{p.civilians}</b> (crowd {crowd}), conscripts <b>{p.conscripts}</b>, " +
-                            $"soldiers <b>{p.soldiers}</b> (at the gates {state.TotalGarrison}, free {state.FreeSoldiers})", richStyle);
-            GUILayout.Label($"Prosperity <b>{state.prosperity:0}</b>/100    Unrest <b>{state.unrest:0}</b>/100    " +
-                            $"Deserters <b>{state.deserters}</b>", richStyle);
+            text.AppendLine($"People: villagers <b>{p.civilians}</b> (crowd {crowd}), conscripts <b>{p.conscripts}</b>, " +
+                            $"soldiers <b>{p.soldiers}</b> (at the gates {state.TotalGarrison}, free {state.FreeSoldiers})");
+            text.AppendLine($"Prosperity <b>{state.prosperity:0}</b>/100    Unrest <b>{state.unrest:0}</b>/100    " +
+                            $"Deserters <b>{state.deserters}</b>");
 
             // food
             if (cfg.foodItem != null)
@@ -113,7 +146,7 @@ namespace _3DRPGPrototype
                 float need = p.Total * cfg.foodPerPersonPerDay;
                 float days = need > 0f ? food / need : 99f;
                 string color = days < 2f ? "#FF6666" : "#FFFFFF";
-                GUILayout.Label($"Food <color={color}><b>{food}</b> ({days:0.#} day(s) of meals)</color>", richStyle);
+                text.AppendLine($"Food <color={color}><b>{food}</b> ({days:0.#} day(s) of meals)</color>");
             }
 
             // gold
@@ -122,50 +155,39 @@ namespace _3DRPGPrototype
             {
                 int wage = military.DailyWage;
                 string color = wage > 0 && military.Gold < wage ? "#FF6666" : "#FFFFFF";
-                GUILayout.Label($"Gold <color={color}><b>{military.Gold}</b></color>    Soldier wages <b>{wage}</b> gold/day", richStyle);
+                text.AppendLine($"Gold <color={color}><b>{military.Gold}</b></color>    Soldier wages <b>{wage}</b> gold/day");
             }
 
             BuildingManager buildings = gm.GetComponent<BuildingManager>();
             if (buildings != null && buildings.BrokenCount > 0)
-                GUILayout.Label($"<color=#FFAA55>Broken buildings: {buildings.BrokenCount}</color>", richStyle);
+                text.AppendLine($"<color=#FFAA55>Broken buildings: {buildings.BrokenCount}</color>");
 
-            GUILayout.Label($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>", richStyle);
+            text.AppendLine($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>");
 
             // the bridge and the enemy village
             if (BridgeBuilding.Instance != null)
             {
                 BridgeBuilding bridge = BridgeBuilding.Instance;
-                GUILayout.Label(state.bridge.built
+                text.AppendLine(state.bridge.built
                     ? "Bridge: <color=#7CFC7C>rebuilt, the way to the enemy village is open</color>"
-                    : $"Bridge: <b>{state.bridge.stage}/{bridge.StageCount}</b> stages finished", richStyle);
+                    : $"Bridge: <b>{state.bridge.stage}/{bridge.StageCount}</b> stages finished");
             }
 
             if (state.bridge.built && WarManager.Instance != null)
-                GUILayout.Label($"Enemy village: about <b>{WarManager.Instance.EnemyDefenders}</b> defenders. " +
-                                "The war room can launch the final assault.", richStyle);
+                text.AppendLine($"Enemy village: about <b>{WarManager.Instance.EnemyDefenders}</b> defenders. " +
+                                "The war room can launch the final assault.");
 
             // tasks
-            GUILayout.Space(6);
-            GUILayout.Label("<b>Today's tasks</b>", richStyle);
+            text.AppendLine();
+            text.AppendLine("<b>Today's tasks</b>");
             foreach (TaskProgress progress in state.dailyTasks)
             {
                 TaskData data = gm.Tasks != null ? gm.Tasks.Get(progress.taskId) : null;
                 string title = data != null ? data.title : progress.taskId;
-                GUILayout.Label($"  {(progress.completed ? "[x]" : "[ ]")} {title}", richStyle);
+                text.AppendLine($"  {(progress.completed ? "[x]" : "[ ]")} {title}");
             }
 
-            GUILayout.FlexibleSpace();
-
-            if (GUILayout.Button("Start the day"))
-            {
-                isOpen = false;
-                DayCycleManager cycle = gm.GetComponent<DayCycleManager>();
-                if (cycle != null) cycle.NextPhase();
-            }
-
-            if (GUILayout.Button("Plan the day first (close)")) isOpen = false;
-
-            GUILayout.EndArea();
+            UIHelper.SetText(view.body, text.ToString().TrimEnd());
         }
     }
 }

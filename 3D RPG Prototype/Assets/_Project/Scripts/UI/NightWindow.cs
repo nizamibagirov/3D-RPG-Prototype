@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace _3DRPGPrototype
 {
@@ -14,11 +17,20 @@ namespace _3DRPGPrototype
         /// <summary>True while the window is open (the whole screen is blocked).</summary>
         public static bool PointerOver => Instance != null && Instance.isOpen;
 
-        const float Width = 580f;
+        [SerializeField] NightWindowView windowPrefab;
+
+        static readonly Color SelectedColor = new Color(0.29f, 0.44f, 0.71f, 1f);
+
+        NightWindowView view;
+        Color baseColor = new Color(0.20f, 0.22f, 0.28f, 1f);
+
+        readonly List<CharacterAgent> commanders = new List<CharacterAgent>();
+        readonly List<Button> commanderButtons = new List<Button>();
+        readonly StringBuilder text = new StringBuilder();
 
         bool isOpen;
         CharacterAgent chosen;
-        GUIStyle richStyle;
+        float nextRefresh;
 
         void Awake()
         {
@@ -27,6 +39,21 @@ namespace _3DRPGPrototype
 
         void Start()
         {
+            if (windowPrefab == null || HudRoot.Instance == null || HudRoot.Instance.modalContainer == null)
+            {
+                Debug.LogError("NightWindow: the window prefab is not assigned or the HudRoot has no Modal Container.");
+                enabled = false;
+                return;
+            }
+
+            view = Instantiate(windowPrefab, HudRoot.Instance.modalContainer);
+
+            if (view.commanderButtonPrefab != null) baseColor = view.commanderButtonPrefab.colors.normalColor;
+
+            view.confirmButton.onClick.AddListener(() => { if (chosen != null) Finish(chosen); });
+            view.noCommanderButton.onClick.AddListener(() => Finish(null));
+            view.gameObject.SetActive(false);
+
             GameEvents.OnPhaseChanged += OnPhaseChanged;
         }
 
@@ -39,11 +66,13 @@ namespace _3DRPGPrototype
         void OnPhaseChanged(Phase phase)
         {
             if (phase == Phase.Night) Open();
-            else isOpen = false;
+            else Hide();
         }
 
         void Open()
         {
+            if (view == null) return;
+
             chosen = null;
             isOpen = true;
 
@@ -51,106 +80,122 @@ namespace _3DRPGPrototype
             if (CrisisWindow.Instance != null) CrisisWindow.Instance.Close();
             if (OrderWindow.Instance != null) OrderWindow.Instance.Close();
             if (TransferWindow.Instance != null) TransferWindow.Instance.Close();
+
+            BuildCommanderButtons();
+
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+            Refresh();
+        }
+
+        void Hide()
+        {
+            isOpen = false;
+            if (view != null) view.gameObject.SetActive(false);
         }
 
         void Finish(CharacterAgent commander)
         {
             NightManager night = GameManager.Instance.GetComponent<NightManager>();
 
-            isOpen = false;
+            Hide();
             if (night != null) night.ConfirmNight(commander);
         }
 
-        void OnGUI()
+        void BuildCommanderButtons()
         {
-            if (!isOpen) return;
+            UIHelper.Clear(view.commandersContainer);
+            commanders.Clear();
+            commanderButtons.Clear();
 
-            VitalsManager vitals = VitalsManager.Instance;
             CharacterRoster roster = CharacterRoster.Instance;
+            if (roster == null) return;
+
+            foreach (CharacterAgent agent in roster.Agents)
+            {
+                if (agent == null) continue;
+
+                CharacterAgent character = agent;       // copy for the lambda
+                Button button = Instantiate(view.commanderButtonPrefab, view.commandersContainer);
+                button.onClick.AddListener(() =>
+                {
+                    // clicking the chosen one again removes the choice
+                    chosen = chosen == character ? null : character;
+                    Refresh();
+                });
+
+                commanders.Add(character);
+                commanderButtons.Add(button);
+            }
+        }
+
+        void Update()
+        {
+            if (!isOpen || Time.unscaledTime < nextRefresh) return;
+
+            nextRefresh = Time.unscaledTime + 0.2f;
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            VitalsManager vitals = VitalsManager.Instance;
             GameState state = GameManager.Instance != null ? GameManager.Instance.State : null;
-            if (vitals == null || roster == null || state == null) return;
+            if (!isOpen || vitals == null || state == null) return;
 
             BalanceConfig cfg = GameManager.Instance.Config;
 
-            if (richStyle == null)
-                richStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
+            UIHelper.SetText(view.intro,
+                "A commander keeps the soldiers at full strength if the village is attacked. " +
+                $"Without a commander they fight at <b>{cfg.noCommanderPowerMultiplier:P0}</b> strength. " +
+                "The commander pays with stamina and hunger.");
 
-            float height = 300f + roster.Agents.Count * 34f + state.gates.Count * 20f;
-            var rect = new Rect((Screen.width - Width) * 0.5f, (Screen.height - height) * 0.5f, Width, height);
-
-            GUILayout.BeginArea(rect, GUI.skin.box);
-
-            GUILayout.Label("<b>Night falls</b>", richStyle);
-            GUILayout.Label($"A commander keeps the soldiers at full strength if the village is attacked. " +
-                            $"Without a commander they fight at <b>{cfg.noCommanderPowerMultiplier:P0}</b> strength. " +
-                            "The commander pays with stamina and hunger.", richStyle);
-            GUILayout.Space(4);
-
-            GUILayout.Label($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>    " +
-                            $"Soldiers at the gates: <b>{state.TotalGarrison}</b>", richStyle);
+            // raid chance and the gates
+            text.Clear();
+            text.AppendLine($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>    " +
+                            $"Soldiers at the gates: <b>{state.TotalGarrison}</b>");
 
             if (GateManager.Instance != null)
             {
                 foreach (GateState gate in state.gates)
                 {
                     float points = GateManager.Instance.DefensePoints(gate);
-                    GUILayout.Label($"  {gate.name}: {gate.garrison} soldiers, defense {points:0} " +
-                                    $"(enemy -{GateManager.Instance.ReductionFor(points):P0})", richStyle);
+                    text.AppendLine($"  {gate.name}: {gate.garrison} soldiers, defense {points:0} " +
+                                    $"(enemy -{GateManager.Instance.ReductionFor(points):P0})");
                 }
             }
 
-            GUILayout.Space(8);
+            UIHelper.SetText(view.status, text.ToString().TrimEnd());
 
-            // only fit characters can be chosen; clicking the chosen one again removes the choice
+            // the characters: only fit ones can be chosen
             bool anyoneFit = false;
 
-            foreach (CharacterAgent agent in roster.Agents)
+            for (int i = 0; i < commanders.Count; i++)
             {
-                if (agent == null) continue;
-
+                CharacterAgent agent = commanders[i];
                 string issue = vitals.CommandIssue(agent);
                 if (issue == null) anyoneFit = true;
+                if (issue != null && chosen == agent) chosen = null;     // got tired in the meantime
 
-                GUILayout.BeginHorizontal();
+                string label = $"{agent.DisplayName}    {vitals.Describe(agent)}";
+                if (issue != null) label += $"    <color=#ff6666>{issue}</color>";
 
-                GUI.enabled = issue == null;
-                bool wasChosen = chosen == agent;
-                bool on = GUILayout.Toggle(wasChosen, agent.DisplayName, "Button", GUILayout.Width(120));
-                if (on != wasChosen) chosen = on ? agent : null;
-                GUI.enabled = true;
-
-                string status = vitals.Describe(agent);
-                if (issue != null) status += $"   <color=#ff6666>{issue}</color>";
-                GUILayout.Label(status, richStyle);
-
-                GUILayout.EndHorizontal();
+                UIHelper.SetText(UIHelper.LabelOf(commanderButtons[i]), label);
+                commanderButtons[i].interactable = issue == null;
+                UIHelper.SetNormalColor(commanderButtons[i], chosen == agent ? SelectedColor : baseColor);
             }
 
-            if (!anyoneFit)
-            {
-                GUILayout.Space(4);
-                GUILayout.Label("<color=#ffcc55>Nobody is fit to command tonight.</color>", richStyle);
-            }
+            // the summary
+            text.Clear();
+            if (!anyoneFit) text.AppendLine("<color=#ffcc55>Nobody is fit to command tonight.</color>");
 
-            GUILayout.Space(6);
             if (chosen != null)
-            {
-                GUILayout.Label($"{chosen.DisplayName} will lose {cfg.commanderStaminaCost:0} stamina and get {cfg.commanderHungerGain:0} hungrier.", richStyle);
-            }
+                text.Append($"{chosen.DisplayName} will lose {cfg.commanderStaminaCost:0} stamina and get {cfg.commanderHungerGain:0} hungrier.");
             else
-            {
-                GUILayout.Label("<color=#ffcc55>No commander chosen.</color>", richStyle);
-            }
+                text.Append("<color=#ffcc55>No commander chosen.</color>");
 
-            GUILayout.FlexibleSpace();
-
-            GUI.enabled = chosen != null;
-            if (GUILayout.Button("Confirm the commander")) Finish(chosen);
-            GUI.enabled = true;
-
-            if (GUILayout.Button("Spend the night without a commander")) Finish(null);
-
-            GUILayout.EndArea();
+            UIHelper.SetText(view.summary, text.ToString());
+            view.confirmButton.interactable = chosen != null;
         }
     }
 }

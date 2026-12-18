@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 
 namespace _3DRPGPrototype
@@ -7,8 +8,15 @@ namespace _3DRPGPrototype
     [RequireComponent(typeof(CharacterAgent))]
     public class AgentOverlay : MonoBehaviour
     {
+        const float HeadHeight = 2.2f;
+
         CharacterAgent agent;
         Camera cam;
+        AgentLabelView label;
+        RectTransform labelRect;
+
+        readonly StringBuilder text = new StringBuilder();
+        float nextInventoryRefresh;
 
         void Awake()
         {
@@ -16,15 +24,38 @@ namespace _3DRPGPrototype
             cam = Camera.main;
         }
 
-        void OnGUI()
+        void Start()
         {
-            if (cam == null || agent.Inventory == null) return;
+            HudRoot hud = HudRoot.Instance;
+            if (hud == null || hud.agentLabelPrefab == null)
+            {
+                Debug.LogError("AgentOverlay: the HudRoot has no Agent Label Prefab.");
+                enabled = false;
+                return;
+            }
 
-            Vector3 screen = cam.WorldToScreenPoint(transform.position + Vector3.up * 2.4f);
-            if (screen.z < 0f) return;              // behind the camera
+            label = Instantiate(hud.agentLabelPrefab, hud.transform);
+            label.transform.SetAsFirstSibling();            // the windows and the panels are drawn above the labels
+            labelRect = (RectTransform)label.transform;
+        }
 
-            float x = screen.x - 50f;
-            float y = Screen.height - screen.y;     // IMGUI y starts at the top
+        void OnDestroy()
+        {
+            if (label != null) Destroy(label.gameObject);
+        }
+
+        void LateUpdate()
+        {
+            if (label == null) return;
+            if (cam == null) cam = Camera.main;
+
+            Vector3 screen = cam != null ? cam.WorldToScreenPoint(transform.position + Vector3.up * HeadHeight) : Vector3.back;
+            bool visible = cam != null && screen.z > 0f && agent.Inventory != null;       // not behind the camera
+
+            UIHelper.SetActive(label.gameObject, visible);
+            if (!visible) return;
+
+            labelRect.anchoredPosition = (Vector2)screen / HudRoot.Instance.Canvas.scaleFactor;
 
             bool selected = CharacterRoster.Instance != null && CharacterRoster.Instance.Selected == agent;
 
@@ -32,38 +63,41 @@ namespace _3DRPGPrototype
             string title = agent.CharacterSpecialty == Specialty.None
                 ? agent.DisplayName
                 : $"{agent.DisplayName} [{agent.CharacterSpecialty}]";
-
-            Color oldCOlor = GUI.color;
-            GUI.color = selected ? Color.yellow : Color.white;
-            GUI.Label(new Rect(x, y - 58f, 220f, 20f), title);
-            GUI.color = oldCOlor;
+            UIHelper.SetText(label.title, title);
+            label.title.color = selected ? Color.yellow : Color.white;
 
             // job progress and the current speed multiplier
             IJob job = agent.CurrentJob;
+            UIHelper.SetActive(label.jobGroup, job != null);
             if (job != null)
             {
-                float speed = agent.SpeedFor(job.Kind);
-                GUI.Label(new Rect(x, y - 38f, 220f, 20f), $"{job.Name}  x{speed:0.##}");
-                GUI.Box(new Rect(x, y - 16f, 100f, 12f), GUIContent.none);
-                GUI.DrawTexture(new Rect(x + 1f, y - 15f, 98f * job.Progress, 10f),
-                                Texture2D.whiteTexture);
+                UIHelper.SetText(label.jobLabel, $"{job.Name}  x{agent.SpeedFor(job.Kind):0.##}");
+                label.progress.value = job.Progress;
             }
 
-            if (!selected) return;
+            // inventory contents (selected character only, a few times per second)
+            if (!selected)
+            {
+                UIHelper.SetActive(label.inventory.gameObject, false);
+                return;
+            }
 
-            // inventory contents (selected character only)
-            var inv = agent.Inventory;
-            int line = 0;
+            if (Time.unscaledTime < nextInventoryRefresh) return;
+            nextInventoryRefresh = Time.unscaledTime + 0.2f;
+
+            text.Clear();
+            Inventory inv = agent.Inventory;
             for (int i = 0; i < inv.Size; i++)
             {
                 ItemStack stack = inv.Get(i);
                 if (stack.IsEmpty) continue;
 
                 ItemData item = GameManager.Instance.Items.Get(stack.itemId);
-                string label = item != null ? item.displayName : stack.itemId;
-                GUI.Label(new Rect(x, y + line * 18f, 180f, 20f), $"{label} x{stack.count}");
-                line++;
+                string name = item != null ? item.displayName : stack.itemId;
+                text.AppendLine($"{name} x{stack.count}");
             }
+
+            UIHelper.SetOptional(label.inventory, text.ToString().TrimEnd());
         }
     }
 }

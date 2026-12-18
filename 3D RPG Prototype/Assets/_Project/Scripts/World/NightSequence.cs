@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -24,19 +25,19 @@ namespace _3DRPGPrototype
         const float BarHeight = 70f;
 
         [SerializeField] CameraFollow cameraFollow;
+        [SerializeField] NightSequenceView viewPrefab;
 
         GameManager game;
         DayCycleManager cycle;
         SunController sun;
+        NightSequenceView view;
 
         NightReport report;
         Step step;
         float time;                 // real seconds since the animation started
         bool reportShown;
-        Vector2 scroll;
 
-        GUIStyle titleStyle;
-        GUIStyle richStyle;
+        readonly StringBuilder text = new StringBuilder();
 
         BalanceConfig Cfg => game.Config;
         float Duration => Mathf.Max(2f, Cfg.nightSequenceSeconds);
@@ -56,6 +57,18 @@ namespace _3DRPGPrototype
 
             if (cameraFollow == null) cameraFollow = FindAnyObjectByType<CameraFollow>();
 
+            if (viewPrefab != null && HudRoot.Instance != null && HudRoot.Instance.modalContainer != null)
+            {
+                view = Instantiate(viewPrefab, HudRoot.Instance.modalContainer);
+                view.skipButton.onClick.AddListener(Skip);
+                view.continueButton.onClick.AddListener(OnContinue);
+                view.gameObject.SetActive(false);
+            }
+            else
+            {
+                Debug.LogError("NightSequence: the view prefab is not assigned or the HudRoot has no Modal Container.");
+            }
+
             GameEvents.OnPhaseChanged += OnPhaseChanged;
         }
 
@@ -72,13 +85,21 @@ namespace _3DRPGPrototype
             step = Step.Running;
             time = 0f;
             reportShown = false;
-            scroll = Vector2.zero;
 
             if (CrisisWindow.Instance != null) CrisisWindow.Instance.Close();
             if (OrderWindow.Instance != null) OrderWindow.Instance.Close();
 
             if (cameraFollow != null) cameraFollow.SetAerial(true);
             if (sun != null) sun.SetHourOverride(StartHour);
+
+            if (view != null)
+            {
+                view.gameObject.SetActive(true);
+                view.transform.SetAsLastSibling();
+                view.reportPanel.SetActive(false);
+                view.skipButton.gameObject.SetActive(true);
+                UpdateHourLabel();
+            }
 
             Debug.Log("[NightSequence] Begin");
         }
@@ -89,11 +110,13 @@ namespace _3DRPGPrototype
 
             time += Time.unscaledDeltaTime;
             if (sun != null) sun.SetHourOverride(Hour);
+            UpdateHourLabel();
 
             // the battle happens in the middle of the night: stop and show the report
             if (report != null && report.raid && !reportShown && Progress >= Cfg.raidMomentInNight)
             {
                 step = Step.Report;
+                ShowReport();
                 return;
             }
 
@@ -107,6 +130,18 @@ namespace _3DRPGPrototype
                 time = Mathf.Max(time, Duration * Cfg.raidMomentInNight);
             else
                 time = Duration;
+        }
+
+        void OnContinue()
+        {
+            reportShown = true;
+            step = Step.Running;
+
+            if (view != null)
+            {
+                view.reportPanel.SetActive(false);
+                view.skipButton.gameObject.SetActive(true);
+            }
         }
 
         void Finish()
@@ -125,6 +160,7 @@ namespace _3DRPGPrototype
             step = Step.Idle;
             if (sun != null) sun.ClearHourOverride();
             if (cameraFollow != null) cameraFollow.SetAerial(false);
+            if (view != null) view.gameObject.SetActive(false);
         }
 
         /// <summary>The phase was changed from outside (the debug button): stop the animation.</summary>
@@ -135,37 +171,9 @@ namespace _3DRPGPrototype
 
         // ---------- UI ----------
 
-        void OnGUI()
+        void UpdateHourLabel()
         {
-            if (step == Step.Idle) return;
-
-            GUI.depth = -10;                    // above the other IMGUI panels
-
-            if (titleStyle == null)
-            {
-                titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
-                titleStyle.normal.textColor = Color.white;
-                richStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
-            }
-
-            // cinematic bars
-            Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.88f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, BarHeight), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(0f, Screen.height - BarHeight, Screen.width, BarHeight), Texture2D.whiteTexture);
-            GUI.color = old;
-
-            GUI.Label(new Rect(0f, 0f, Screen.width, BarHeight), $"Night   {FormatHour(Hour)}", titleStyle);
-
-            if (step == Step.Running)
-            {
-                var skip = new Rect((Screen.width - 180f) * 0.5f, Screen.height - BarHeight + 18f, 180f, 34f);
-                if (GUI.Button(skip, "Skip the night")) Skip();
-            }
-            else
-            {
-                DrawReport();
-            }
+            if (view != null) UIHelper.SetText(view.hourLabel, $"Night   {FormatHour(Hour)}");
         }
 
         static string FormatHour(float hour)
@@ -186,42 +194,35 @@ namespace _3DRPGPrototype
             }
         }
 
-        void DrawReport()
+        void ShowReport()
         {
-            const float width = 640f;
-            float height = Mathf.Min(Screen.height - 2f * BarHeight - 30f, 480f);
-            var rect = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
-
-            GUILayout.BeginArea(rect, GUI.skin.box);
-
-            GUILayout.Label("<b>Night raid report</b>", richStyle);
+            // without the view there is nobody to press "Continue"
+            if (view == null || report == null)
+            {
+                OnContinue();
+                return;
+            }
 
             string commander = string.IsNullOrEmpty(report.commanderName)
                 ? "<color=#FFAA55>none (the soldiers fought at reduced strength)</color>"
                 : report.commanderName;
-            GUILayout.Label($"Raiders: <b>{report.enemies}</b>    Commander: {commander}", richStyle);
+            view.reportSummary.text = $"Raiders: <b>{report.enemies}</b>    Commander: {commander}";
 
             string result = report.breached
                 ? "<color=#FF6666><b>The raid broke through!</b></color>"
                 : "<color=#7CFC7C><b>The raid was repelled.</b></color>";
-            GUILayout.Label($"{result}    Soldiers lost: <b>{report.soldiersLost}</b>    Raiders killed: <b>{report.raidersKilled}</b>", richStyle);
+            view.reportResult.text = $"{result}    Soldiers lost: <b>{report.soldiersLost}</b>    Raiders killed: <b>{report.raidersKilled}</b>";
 
-            GUILayout.Space(6);
-
-            scroll = GUILayout.BeginScrollView(scroll);
+            text.Clear();
             foreach (NightReport.Line line in report.lines)
-                GUILayout.Label($"<color={ColorOf(line.kind)}>- {line.text}</color>", richStyle);
-            GUILayout.EndScrollView();
+                text.AppendLine($"<color={ColorOf(line.kind)}>- {line.text}</color>");
+            view.reportLines.text = text.ToString().TrimEnd();
 
-            GUILayout.FlexibleSpace();
+            view.skipButton.gameObject.SetActive(false);
+            view.reportPanel.SetActive(true);
 
-            if (GUILayout.Button("Continue"))
-            {
-                reportShown = true;
-                step = Step.Running;
-            }
-
-            GUILayout.EndArea();
+            Canvas.ForceUpdateCanvases();
+            view.reportScroll.verticalNormalizedPosition = 1f;      // start from the first line
         }
     }
 }

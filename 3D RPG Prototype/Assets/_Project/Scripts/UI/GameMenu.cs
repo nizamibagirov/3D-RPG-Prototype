@@ -13,13 +13,17 @@ namespace _3DRPGPrototype
         /// <summary>True while the menu is open (the clicks in the world are ignored).</summary>
         public static bool PointerOver => Instance != null && Instance.isOpen;
 
-        const float Width = 640f;
+        [SerializeField] GameMenuView windowPrefab;
+
+        GameMenuView view;
+        SaveSlotRowView[] rows;
+        SaveHeader[] headers;
+
 
         bool isOpen;
         float previousScale = 1f;
         string confirmLoadSlot;
-        SaveHeader[] headers;
-        GUIStyle richStyle;
+        float nextRefresh;
 
         static string[] Slots => new[]
 {
@@ -34,6 +38,40 @@ namespace _3DRPGPrototype
             Instance = this;
         }
 
+        private void Start()
+        {
+            if (windowPrefab == null || HudRoot.Instance == null || HudRoot.Instance.modalContainer == null)
+            {
+                Debug.LogError("GameMenu: the window prefab is not assigned or the HudRoot has no Modal Container.");
+                enabled = false;
+                return;
+            }
+
+            view = Instantiate(windowPrefab, HudRoot.Instance.modalContainer);
+
+            // one row per slot: the autosave can only be loaded
+            string[] slots = Slots;
+            rows = new SaveSlotRowView[slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int index = i;
+                SaveSlotRowView row = Instantiate(view.slotRowPrefab, view.slotsContainer);
+                row.title.text = i == 0 ? "Autosave" : $"Slot {i}";
+                row.saveButton.onClick.AddListener(() => OnSave(index));
+                row.loadButton.onClick.AddListener(() => confirmLoadSlot = Slots[index]);
+                rows[i] = row;
+            }
+
+            view.yesButton.onClick.AddListener(OnConfirmLoad);
+            view.noButton.onClick.AddListener(() => confirmLoadSlot = null);
+            view.resumeButton.onClick.AddListener(Close);
+            view.quitButton.onClick.AddListener(Quit);
+            view.folderLabel.text = $"Saves folder: {SaveSystem.FolderPath}";
+
+            view.gameObject.SetActive(false);
+        }
+
+
         private void OnDestroy()
         {
             if (isOpen) Time.timeScale = previousScale > 0f ? previousScale : 1f;
@@ -43,14 +81,23 @@ namespace _3DRPGPrototype
         void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                if (isOpen) Close();
+                else TryOpen();
+            }
 
-            if (isOpen) Close();
-            else TryOpen();
+            if (isOpen && Time.unscaledTime >= nextRefresh)
+            {
+                nextRefresh = Time.unscaledTime + 0.1f;
+                Refresh();
+            }
         }
 
         void TryOpen()
         {
+            if (view == null) return;
+
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State == null || gm.State.result != GameResult.None) return;
 
@@ -62,6 +109,10 @@ namespace _3DRPGPrototype
             RefreshHeaders();
             confirmLoadSlot = null;
             isOpen = true;
+
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+            Refresh();
         }
 
         void Close()
@@ -69,6 +120,8 @@ namespace _3DRPGPrototype
             isOpen = false;
             confirmLoadSlot = null;
             Time.timeScale = previousScale > 0f ? previousScale : 1f;
+
+            if (view != null) view.gameObject.SetActive(false);
         }
 
         void RefreshHeaders()
@@ -78,103 +131,58 @@ namespace _3DRPGPrototype
             for (int i = 0; i < slots.Length; i++) headers[i] = SaveSystem.ReadHeader(slots[i]);
         }
 
-        string Describe(int index)
+        void OnSave(int index)
         {
-            SaveHeader h = headers != null && index < headers.Length ? headers[index] : null;
-            return h == null ? "<color=#888888>empty</color>" : $"Day {h.day}, {h.phase}   <color=#aaaaaa>{h.savedAt}</color>";
+            SaveManager saves = SaveManager.Instance;
+            if (saves == null) return;
+
+            saves.Save(Slots[index]);
+            RefreshHeaders();
         }
 
-        void OnGUI()
+        void OnConfirmLoad()
         {
-            if (!isOpen) return;
-
-            GUI.depth = -15;
-
-            if (richStyle == null)
-                richStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
-
             SaveManager saves = SaveManager.Instance;
-            string[] slots = Slots;
+            string slot = confirmLoadSlot;
+            if (saves == null || slot == null) return;
 
-            // dim the screen
-            Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = old;
+            // Load() sets the time scale back and reloads the scene
+            isOpen = false;
+            confirmLoadSlot = null;
+            view.gameObject.SetActive(false);
+            saves.Load(slot);
+        }
 
-            const float height = 460f;
-            var rect = new Rect((Screen.width - Width) * 0.5f, (Screen.height - height) * 0.5f, Width, height);
+        void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
-            GUILayout.BeginArea(rect, GUI.skin.box);
-
-            GUILayout.Label("<b>Game menu</b>", richStyle);
-            GUILayout.Space(6);
+        void Refresh()
+        {
+            SaveManager saves = SaveManager.Instance;
 
             string reason = null;
             bool canSave = saves != null && saves.CanSave(out reason);
-            if (!canSave && reason != null)
-                GUILayout.Label($"<color=#ffcc66>{reason}</color>", richStyle);
+            UIHelper.SetOptional(view.reason, canSave ? null : reason);
 
-            GUILayout.Space(4);
-
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < rows.Length; i++)
             {
-                bool isAuto = i == 0;
-                string title = isAuto ? "Autosave" : $"Slot {i}";
+                SaveHeader h = headers != null && i < headers.Length ? headers[i] : null;
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"<b>{title}</b>", richStyle, GUILayout.Width(80));
-                GUILayout.Label(Describe(i), richStyle, GUILayout.Width(330));
+                UIHelper.SetText(rows[i].info, h == null
+                    ? "<color=#888888>empty</color>"
+                    : $"Day {h.day}, {h.phase}   <color=#aaaaaa>{h.savedAt}</color>");
 
-                GUI.enabled = canSave && !isAuto;
-                if (GUILayout.Button("Save", GUILayout.Width(70)) && saves != null)
-                {
-                    saves.Save(slots[i]);
-                    RefreshHeaders();
-                }
-
-                GUI.enabled = saves != null && headers != null && headers[i] != null;
-                if (GUILayout.Button("Load", GUILayout.Width(70))) confirmLoadSlot = slots[i];
-
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
+                rows[i].saveButton.interactable = canSave && i != 0;     // the autosave is written by the game only
+                rows[i].loadButton.interactable = saves != null && h != null;
             }
 
-            // the confirmation of a load (the current progress is lost)
-            if (confirmLoadSlot != null)
-            {
-                GUILayout.Space(10);
-                GUILayout.Label("<color=#ffcc66>Load this save? The current progress will be lost.</color>", richStyle);
-
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Yes, load"))
-                {
-                    string slot = confirmLoadSlot;
-                    isOpen = false;
-                    confirmLoadSlot = null;
-                    saves.Load(slot);
-                }
-                if (GUILayout.Button("No")) confirmLoadSlot = null;
-                GUILayout.EndHorizontal();
-            }
-
-            GUILayout.FlexibleSpace();
-
-            GUILayout.Label($"<color=#888888>Saves folder: {SaveSystem.FolderPath}</color>", richStyle);
-            GUILayout.Space(4);
-
-            if (GUILayout.Button("Resume (Esc)", GUILayout.Height(30))) Close();
-
-            if (GUILayout.Button("Quit game", GUILayout.Height(30)))
-            {
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-#else
-                Application.Quit();
-#endif
-            }
-
-            GUILayout.EndArea();
+            UIHelper.SetActive(view.confirmGroup, confirmLoadSlot != null);
         }
     }
 }
