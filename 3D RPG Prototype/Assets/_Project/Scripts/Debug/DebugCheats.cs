@@ -1,9 +1,10 @@
 using UnityEngine;
 using _3DRPGPrototype;
 
-/// <summary>Temporary test buttons: add items straight into the storage.</summary>
-/// <summary>Temporary test buttons: add items straight into the storage, break buildings, change the unrest.</summary>
-/// <summary>Temporary test buttons: add items straight into the storage, break buildings, change the unrest, raids.</summary>
+/// <summary>
+/// Test buttons: add items to the storage, break buildings, change the unrest, raids, soldiers, gold.
+/// The IMGUI panel exists only in the Editor and in Development Builds; a release build has no cheats.
+/// </summary>
 public class DebugCheats : MonoBehaviour
 {
     GameManager game;
@@ -15,6 +16,7 @@ public class DebugCheats : MonoBehaviour
         buildings = GetComponent<BuildingManager>();
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     void OnGUI()
     {
         if (game == null || game.State == null || game.Items == null) return;
@@ -71,4 +73,5 @@ public class DebugCheats : MonoBehaviour
 
         GUILayout.EndArea();
     }
+#endif
 }

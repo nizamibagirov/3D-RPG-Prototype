@@ -47,7 +47,6 @@ namespace _3DRPGPrototype
     {
         [Header("Day cycle (seconds)")]
         public float dayDuration = 3600f;
-        public float nightDuration = 1800f;
 
         [Header("Start population")]
         public int startCivilians = 250;
@@ -59,7 +58,6 @@ namespace _3DRPGPrototype
         [Min(1)] public int raidBaseEnemies = 15;                // enemies on day 1
         [Min(0f)] public float raidEnemiesPerDay = 2f;           // growth per day
         [Range(0f, 0.9f)] public float raidEnemyVariance = 0.25f; // random +- 25% of the enemy count
-        [Min(1f)] public float raidArrivalSeconds = 20f;          // seconds after nightfall until the fight
 
         [Header("Battle")]
         [Range(0.01f, 0.5f)] public float killRate = 0.12f;      // share of the enemy killed per round (per unit)
