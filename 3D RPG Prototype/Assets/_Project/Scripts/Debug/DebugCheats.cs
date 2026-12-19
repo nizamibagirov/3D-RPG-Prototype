@@ -10,6 +10,8 @@ public class DebugCheats : MonoBehaviour
     GameManager game;
     BuildingManager buildings;
 
+    Vector2 scroll;   // scroll position of the cheats panel
+
     void Awake()
     {
         game = GetComponent<GameManager>();
@@ -21,7 +23,9 @@ public class DebugCheats : MonoBehaviour
     {
         if (game == null || game.State == null || game.Items == null) return;
 
-        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, 470), GUI.skin.box);
+        // the height follows the window, the content scrolls
+        GUILayout.BeginArea(new Rect(Screen.width - 420, 370, 260, Mathf.Max(150f, Screen.height - 380f)), GUI.skin.box);
+        scroll = GUILayout.BeginScrollView(scroll);
         GUILayout.Label("Cheats: add to storage");
 
         foreach (ItemData item in game.Items.All)
@@ -71,6 +75,7 @@ public class DebugCheats : MonoBehaviour
             if (gold > 0) game.State.storage.Remove(game.Config.goldItem.id, gold);
         }
 
+        GUILayout.EndScrollView();
         GUILayout.EndArea();
     }
 #endif

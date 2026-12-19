@@ -23,6 +23,11 @@ namespace _3DRPGPrototype
         [SerializeField] ItemAmount[] repairCost;
 
         [Header("Look")]
+        [Tooltip("Optional: shown while the building is intact. When both models are set, the color tint is not used")]
+        [SerializeField] GameObject intactModel;
+        [Tooltip("Optional: shown while the building is broken")]
+        [SerializeField] GameObject brokenModel;
+        [Tooltip("Fallback when there are no models: this renderer is tinted with the broken color")]
         [SerializeField] Renderer visual;
         [SerializeField] Color brokenColor = new Color(0.25f, 0.2f, 0.2f);
 
@@ -59,8 +64,12 @@ namespace _3DRPGPrototype
 
         private void Awake()
         {
-            if (visual == null) visual = GetComponentInChildren<Renderer>();
-            if (visual != null) intactColor = visual.material.color;
+            // the tint is only needed when there are no models to swap
+            if (!HasModels)
+            {
+                if (visual == null) visual = GetComponentInChildren<Renderer>();
+                if (visual != null) intactColor = visual.material.color;
+            }
 
             ApplyVisual();
         }
@@ -75,9 +84,20 @@ namespace _3DRPGPrototype
             ApplyVisual();
         }
 
+        bool HasModels => intactModel != null && brokenModel != null;
+
         void ApplyVisual()
         {
-            if (visual != null) visual.material.color = IsBroken ? brokenColor : intactColor;
+            bool broken = IsBroken;
+
+            if (HasModels)
+            {
+                intactModel.SetActive(!broken);
+                brokenModel.SetActive(broken);
+                return;
+            }
+
+            if (visual != null) visual.material.color = broken ? brokenColor : intactColor;
         }
 
         // ---------- Repair ----------
