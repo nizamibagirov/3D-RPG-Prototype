@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace _3DRPGPrototype
@@ -6,6 +7,13 @@ namespace _3DRPGPrototype
     {
         public ItemData item;
         public int amount = 1;
+
+        // every item that currently lies in the world (the save reads this list)
+        static readonly List<WorldItem> all = new List<WorldItem>();
+        public static IReadOnlyList<WorldItem> All => all;
+
+        void OnEnable() { all.Add(this); }
+        void OnDisable() { all.Remove(this); }
 
         /// <summary> Creates item in world(drops from tree, enemy etc.</summary>
         public static WorldItem Spawn(ItemData item, int amount, Vector3 position)

@@ -74,6 +74,9 @@ namespace _3DRPGPrototype
         public List<BuildingSave> buildings = new List<BuildingSave>();
         public int buildingsRepaired;    // total repairs so far (repair tasks count the difference)
 
+        // ids of the trees that were already chopped (they stay gone after a load)
+        public List<string> choppedTrees = new List<string>();
+
         public int soldiersTrained;      // total soldiers trained so far (training tasks count the difference)
 
         // unrest and diplomacy

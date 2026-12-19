@@ -108,6 +108,18 @@ namespace _3DRPGPrototype
                 if (roster.Selected != null) data.selectedId = roster.Selected.CharacterId;
             }
 
+            foreach (WorldItem drop in WorldItem.All)
+            {
+                if (drop == null || drop.item == null || drop.amount <= 0) continue;
+
+                data.drops.Add(new DropSave
+                {
+                    itemId = drop.item.id,
+                    amount = drop.amount,
+                    position = drop.transform.position
+                });
+            }
+
             if (!SaveSystem.Write(slot, data, out string error))
             {
                 Debug.LogError($"[Save] Could not write '{slot}': {error}");
@@ -153,6 +165,18 @@ namespace _3DRPGPrototype
             {
                 CharacterAgent agent = FindAgent(roster, saved.id);
                 if (agent != null) agent.Teleport(saved.position, saved.yaw);
+            }
+
+            // the ground: remove everything the scene started with, then put back what was saved
+            var existing = new System.Collections.Generic.List<WorldItem>(WorldItem.All);
+            foreach (WorldItem old in existing)
+                if (old != null) Destroy(old.gameObject);
+
+            foreach (DropSave drop in data.drops)
+            {
+                ItemData dropItem = game.Items.Get(drop.itemId);
+                if (dropItem != null && drop.amount > 0)
+                    WorldItem.Spawn(dropItem, drop.amount, drop.position);
             }
 
             CharacterAgent selected = FindAgent(roster, data.selectedId);

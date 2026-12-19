@@ -14,10 +14,28 @@ namespace _3DRPGPrototype
         [SerializeField] float dropY = 0.25f;
 
         bool chopped;   // protects against a second character finishing in the same frame
+        string treeId;  // made from the position: trees never move, so it is the same after every load
 
         void Reset()
         {
             displayName = "Wood";
+        }
+
+        private void Awake()
+        {
+            Vector3 p = transform.position;
+            treeId = $"tree_{Mathf.RoundToInt(p.x * 10f)}_{Mathf.RoundToInt(p.z * 10f)}";
+        }
+
+        private void Start()
+        {
+            // a tree chopped before the save does not come back
+            GameManager game = GameManager.Instance;
+            if (game != null && game.State != null && game.State.choppedTrees.Contains(treeId))
+            {
+                chopped = true;
+                Destroy(gameObject);
+            }
         }
 
         public override IJob CreateJob(CharacterAgent agent)
@@ -32,6 +50,10 @@ namespace _3DRPGPrototype
             {
                 if (chopped) return;
                 chopped = true;
+
+                GameManager game = GameManager.Instance;
+                if (game != null && game.State != null && !game.State.choppedTrees.Contains(treeId))
+                    game.State.choppedTrees.Add(treeId);
 
                 Vector3 center = transform.position;
 

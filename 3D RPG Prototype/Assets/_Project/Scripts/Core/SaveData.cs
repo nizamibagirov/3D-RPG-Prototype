@@ -14,6 +14,15 @@ namespace _3DRPGPrototype
         public float yaw;
     }
 
+    /// <summary>One item lying on the ground (dropped by a tree, a crafting station...).</summary>
+    [Serializable]
+    public class DropSave
+    {
+        public string itemId;
+        public int amount;
+        public Vector3 position;
+    }
+
     /// <summary>The first fields of every save: enough to list the slots without loading the whole game.</summary>
     public class SaveHeader
     {
@@ -35,5 +44,8 @@ namespace _3DRPGPrototype
         public GameState state;
         public List<AgentSave> agents = new List<AgentSave>();
         public string selectedId;
+
+        // things lying on the ground (old saves have none: the list stays empty)
+        public List<DropSave> drops = new List<DropSave>();
     }
 }
