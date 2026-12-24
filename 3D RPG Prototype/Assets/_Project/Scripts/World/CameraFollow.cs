@@ -5,8 +5,9 @@ using UnityEngine.InputSystem;
 namespace _3DRPGPrototype
 {
     /// <summary>
-    /// Follows the selected character. Mouse wheel zooms (closest = the scene camera as placed, farthest = a high,
-    /// steep view of the village), A / D orbit around the character.
+    /// Follows the selected character. The mouse wheel zooms between three poses:
+    /// close = third person behind the character, middle = the scene camera as placed (the start view),
+    /// far = a high, steep view of the village. A / D orbit around the character.
     /// </summary>
     public class CameraFollow : MonoBehaviour
     {
@@ -15,13 +16,25 @@ namespace _3DRPGPrototype
         [SerializeField] float smoothTime = 0.25f;
 
         [Header("Zoom (mouse wheel)")]
-        [Tooltip("How many times farther than the normal distance the camera goes at the farthest zoom")]
-        [SerializeField, Min(1f)] float maxZoomMultiplier = 4f;
-        [Tooltip("Extra downward tilt (degrees) at the farthest zoom: the far view looks more from above")]
-        [SerializeField, Range(0f, 40f)] float farPitchDelta = 25f;
+        [Tooltip("Where the start view (the scene camera) sits on the wheel: 0 = closest, 1 = farthest")]
+        [SerializeField, Range(0.1f, 0.9f)] float midZoom = 0.5f;
         [Tooltip("Share of the whole zoom range per wheel notch")]
-        [SerializeField, Range(0.02f, 0.5f)] float zoomStep = 0.1f;
+        [SerializeField, Range(0.02f, 0.5f)] float zoomStep = 0.08f;
         [SerializeField] float zoomSmoothSpeed = 8f;
+
+        [Header("Closest: third person")]
+        [Tooltip("Distance from the camera to the character")]
+        [SerializeField, Min(1f)] float nearDistance = 6f;
+        [Tooltip("Camera tilt in degrees (0 = looks straight ahead, 90 = looks straight down)")]
+        [SerializeField, Range(0f, 60f)] float nearPitch = 15f;
+        [Tooltip("The camera looks at a point this high above the character's feet")]
+        [SerializeField, Min(0f)] float nearPivotHeight = 1.6f;
+
+        [Header("Farthest: village view")]
+        [Tooltip("How many times farther than the start distance the camera goes")]
+        [SerializeField, Min(1f)] float maxZoomMultiplier = 4f;
+        [Tooltip("Extra downward tilt (degrees) at the farthest zoom")]
+        [SerializeField, Range(0f, 40f)] float farPitchDelta = 25f;
 
         [Header("Rotation (A / D)")]
         [Tooltip("Degrees per second while A or D is held")]
@@ -36,9 +49,12 @@ namespace _3DRPGPrototype
 
         Transform target;
         Vector3 velocity;
-        Quaternion followRotation;      // the rotation of the scene camera = the closest zoom, restored after the aerial view
+        Quaternion followRotation;      // the rotation of the scene camera = the start view, restored after the aerial view
         bool aerial;
         bool returningFromAerial;       // the rotation turns smoothly back after the aerial view
+
+        float baseDistance;             // length of the start offset
+        float basePitch;                // tilt (degrees) of the start offset
 
         float zoomTarget, zoomCurrent;  // 0 = closest, 1 = farthest
         float yawTarget, yawCurrent;    // degrees around the character
@@ -48,6 +64,12 @@ namespace _3DRPGPrototype
             if (roster == null) roster = CharacterRoster.Instance;
 
             followRotation = transform.rotation;
+
+            baseDistance = Mathf.Max(0.1f, offset.magnitude);
+            basePitch = Mathf.Atan2(offset.y, -offset.z) * Mathf.Rad2Deg;
+
+            // the game starts at the middle: exactly the view the scene camera has
+            zoomTarget = zoomCurrent = midZoom;
 
             roster.SelectionChanged += OnSelectionChanged;
             if (roster.Selected != null) OnSelectionChanged(roster.Selected);
@@ -105,6 +127,30 @@ namespace _3DRPGPrototype
             }
         }
 
+        /// <summary>
+        /// The camera pose for a zoom value, relative to the start view:
+        /// extra tilt (degrees), distance multiplier and the height of the point the camera looks at.
+        /// </summary>
+        void GetZoomPose(float zoom, out float pitchDelta, out float distanceMultiplier, out float pivotHeight)
+        {
+            if (zoom <= midZoom)
+            {
+                // between the start view and the third-person view
+                float k = Mathf.InverseLerp(midZoom, 0f, zoom);     // 0 = start view, 1 = closest
+                pitchDelta = Mathf.Lerp(0f, nearPitch - basePitch, k);
+                distanceMultiplier = Mathf.Lerp(1f, nearDistance / baseDistance, k);
+                pivotHeight = Mathf.Lerp(0f, nearPivotHeight, k);
+            }
+            else
+            {
+                // between the start view and the village view
+                float k = Mathf.InverseLerp(midZoom, 1f, zoom);     // 0 = start view, 1 = farthest
+                pitchDelta = Mathf.Lerp(0f, farPitchDelta, k);
+                distanceMultiplier = Mathf.Lerp(1f, maxZoomMultiplier, k);
+                pivotHeight = 0f;
+            }
+        }
+
         // LateUpdate: runs after all movement of this frame, so the camera does not jitter
         private void LateUpdate()
         {
@@ -127,13 +173,14 @@ namespace _3DRPGPrototype
             zoomCurrent = Mathf.Lerp(zoomCurrent, zoomTarget, 1f - Mathf.Exp(-zoomSmoothSpeed * dt));
             yawCurrent = Mathf.Lerp(yawCurrent, yawTarget, 1f - Mathf.Exp(-rotateSmoothSpeed * dt));
 
-            // the rig: turn around the character, and tilt more from above when zoomed out.
-            // The same rotation moves the offset and turns the camera, so it keeps looking at the character.
-            float pitchDelta = Mathf.Lerp(0f, farPitchDelta, zoomCurrent);
-            Quaternion rig = Quaternion.Euler(0f, yawCurrent, 0f) * Quaternion.AngleAxis(pitchDelta, Vector3.right);
-            float distance = Mathf.Lerp(1f, maxZoomMultiplier, zoomCurrent);
+            GetZoomPose(zoomCurrent, out float pitchDelta, out float distanceMultiplier, out float pivotHeight);
 
-            Vector3 desiredPosition = target.position + rig * (offset * distance);
+            // the rig: turn around the character, tilt up or down for the zoom.
+            // The same rotation moves the offset and turns the camera, so it keeps looking at the pivot.
+            Quaternion rig = Quaternion.Euler(0f, yawCurrent, 0f) * Quaternion.AngleAxis(pitchDelta, Vector3.right);
+
+            Vector3 pivot = target.position + Vector3.up * pivotHeight;
+            Vector3 desiredPosition = pivot + rig * (offset * distanceMultiplier);
             Quaternion desiredRotation = rig * followRotation;
 
             transform.position = Vector3.SmoothDamp(transform.position, desiredPosition, ref velocity, smoothTime, Mathf.Infinity, dt);
