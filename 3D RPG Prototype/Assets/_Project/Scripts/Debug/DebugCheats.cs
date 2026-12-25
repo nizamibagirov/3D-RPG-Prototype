@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using _3DRPGPrototype;
 
 /// <summary>
 /// Test buttons: add items to the storage, break buildings, change the unrest, raids, soldiers, gold.
+/// The C key opens and closes the panel (it is closed when the game starts).
 /// The IMGUI panel exists only in the Editor and in Development Builds; a release build has no cheats.
 /// </summary>
 public class DebugCheats : MonoBehaviour
@@ -11,6 +13,7 @@ public class DebugCheats : MonoBehaviour
     BuildingManager buildings;
 
     Vector2 scroll;   // scroll position of the cheats panel
+    bool open;        // the C key changes it
 
     void Awake()
     {
@@ -19,8 +22,14 @@ public class DebugCheats : MonoBehaviour
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+    void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) open = !open;
+    }
+
     void OnGUI()
     {
+        if (!open) return;
         if (game == null || game.State == null || game.Items == null) return;
 
         // the height follows the window, the content scrolls
