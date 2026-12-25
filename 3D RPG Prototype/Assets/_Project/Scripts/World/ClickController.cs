@@ -103,19 +103,22 @@ namespace _3DRPGPrototype
 
         void OnInventory(InputAction.CallbackContext ctx)
         {
-            if (Selected == null || TransferWindow.Instance == null) return;
+            if (Selected == null || TransferWindow.Instance == null || WindowOpen) return;
             TransferWindow.Instance.ToggleCharacter(Selected);
         }
+
+        /// <summary>A window that covers the whole game is open: the world gets no commands.</summary>
+        static bool WindowOpen => NightWindow.PointerOver
+                                  || NightSequence.Blocking
+                                  || MorningWindow.PointerOver
+                                  || GameEndWindow.PointerOver
+                                  || GameMenu.PointerOver;
 
         // only call this from Update, never from an input callback
         bool CheckPointerOverUI()
         {
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()
-                || NightWindow.PointerOver
-                || NightSequence.Blocking
-                || MorningWindow.PointerOver
-                || GameEndWindow.PointerOver
-                || GameMenu.PointerOver;
+                || WindowOpen;
         }
 
         bool TryRaycast(out RaycastHit hit)

@@ -40,6 +40,9 @@ namespace _3DRPGPrototype
         {
             clock.Tick(Time.deltaTime);
             if (clock.IsFinished) NextPhase();
+
+            // the evening has no time of its own: it only settles the day, and the night follows at once
+            else if (game.State.phase == Phase.Evening) NextPhase();
         }
 
         public void NextPhase()
@@ -71,7 +74,7 @@ namespace _3DRPGPrototype
                 case Phase.Day:
                     return game.Config.dayDuration;
 
-                // Morning, Evening and Night are waiting phases (the night ends when the commander is confirmed)
+                // Morning and Night wait for the player, the Evening is over at once
                 default:
                     return 0f;
             }

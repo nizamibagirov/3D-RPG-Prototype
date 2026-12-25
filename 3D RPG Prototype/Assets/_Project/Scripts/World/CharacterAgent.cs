@@ -120,9 +120,23 @@ namespace _3DRPGPrototype
             State = AgentState.MovingToTarget;
         }
 
+        static bool IsDay
+        {
+            get
+            {
+                GameManager gm = GameManager.Instance;
+                return gm != null && gm.State != null && gm.State.phase == Phase.Day;
+            }
+        }
+
         // ----------- Every frame -----------
         private void Update()
         {
+            // the time stands still in the morning and at night, so nobody walks or works then
+            bool frozen = !IsDay;
+            if (nav.isOnNavMesh && nav.isStopped != frozen) nav.isStopped = frozen;
+            if (frozen) return;
+
             switch (State)
             {
                 case AgentState.Moving:

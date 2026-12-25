@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
 namespace _3DRPGPrototype
 {
     /// <summary>
-    /// The morning report: a summary of the village at the start of the day.
-    /// "Start the day" ends the morning, "Plan the day first" closes it (the morning waits, the draft can be changed).
+    /// The morning: what happened at night, how the village is doing, and the decisions of the day.
+    /// It opens once every morning and cannot be closed: the only way out is "Start the day".
+    /// The number of conscripts is chosen here and nowhere else.
     /// </summary>
     public class MorningWindow : MonoBehaviour
     {
@@ -14,13 +16,29 @@ namespace _3DRPGPrototype
         /// <summary>True while the window is open (the clicks in the world are ignored).</summary>
         public static bool PointerOver => Instance != null && Instance.isOpen;
 
-        [SerializeField] MorningWindowView windowPrefab;
+        [SerializeField] MorningPanelView panelPrefab;
 
-        MorningWindowView view;
+        // inks that can be read on parchment
+        const string GoodInk = "#3F7327";
+        const string WarnInk = "#95520F";
+        const string BadInk = "#AB2F24";
+        static readonly Color Ink = new Color32(0x3A, 0x26, 0x14, 255);
+        static readonly Color Good = new Color32(0x3F, 0x73, 0x27, 255);
+        static readonly Color Bad = new Color32(0xAB, 0x2F, 0x24, 255);
+
+        MorningPanelView view;
+        GameManager game;
+        PopulationManager population;
+        EconomyManager economy;
+        MilitaryManager military;
+        BuildingManager buildings;
+        UnrestManager unrest;
+        NightManager night;
+
         bool isOpen;
         float nextRefresh;
+        readonly List<HudChip> productionChips = new List<HudChip>();
         readonly StringBuilder text = new StringBuilder();
-
 
         void Awake()
         {
@@ -29,25 +47,33 @@ namespace _3DRPGPrototype
 
         void Start()
         {
-            if (windowPrefab == null || HudRoot.Instance == null || HudRoot.Instance.modalContainer == null)
+            game = GameManager.Instance;
+            if (panelPrefab == null || game == null || HudRoot.Instance == null || HudRoot.Instance.modalContainer == null)
             {
-                Debug.LogError("MorningWindow: the window prefab is not assigned or the HudRoot has no Modal Container.");
+                Debug.LogError("MorningWindow: the panel prefab is not assigned or the HudRoot has no Modal Container. " +
+                               "Run Tools > Village > UI > Put New Day And Night Into The Game.");
                 enabled = false;
                 return;
             }
 
-            view = Instantiate(windowPrefab, HudRoot.Instance.modalContainer);
+            population = game.GetComponent<PopulationManager>();
+            economy = game.GetComponent<EconomyManager>();
+            military = game.GetComponent<MilitaryManager>();
+            buildings = game.GetComponent<BuildingManager>();
+            unrest = game.GetComponent<UnrestManager>();
+            night = game.GetComponent<NightManager>();
+
+            view = Instantiate(panelPrefab, HudRoot.Instance.modalContainer);
+            view.productionTemplate.gameObject.SetActive(false);
+            view.conscripts.wholeNumbers = true;
+            view.conscripts.onValueChanged.AddListener(OnConscriptsChanged);
             view.startButton.onClick.AddListener(OnStartDay);
-            view.planButton.onClick.AddListener(() => isOpen = false);
-            view.reopenButton.onClick.AddListener(() => { isOpen = true; Refresh(); });
+            view.gameObject.SetActive(false);
 
             GameEvents.OnPhaseChanged += OnPhaseChanged;
 
             // the first morning of the game may already have started
-            GameState state = GameManager.Instance != null ? GameManager.Instance.State : null;
-            if (state != null && state.phase == Phase.Morning) Open();
-
-            ApplyVisibility();
+            if (game.State != null && game.State.phase == Phase.Morning) Open();
         }
 
         void OnDestroy()
@@ -59,135 +85,226 @@ namespace _3DRPGPrototype
         void OnPhaseChanged(Phase phase)
         {
             if (phase == Phase.Morning) Open();
-            else isOpen = false;
+            else Close();
         }
 
         void Open()
         {
+            if (view == null || isOpen) return;
             isOpen = true;
 
             if (CrisisWindow.Instance != null) CrisisWindow.Instance.Close();
             if (OrderWindow.Instance != null) OrderWindow.Instance.Close();
             if (TransferWindow.Instance != null) TransferWindow.Instance.Close();
 
-            if (view != null) Refresh();
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+            ShowNight();
+            Refresh();
+        }
+
+        void Close()
+        {
+            isOpen = false;
+            if (view != null) view.gameObject.SetActive(false);
         }
 
         void OnStartDay()
         {
-            isOpen = false;
+            if (!isOpen) return;
 
-            DayCycleManager cycle = GameManager.Instance.GetComponent<DayCycleManager>();
-            if (cycle != null) cycle.NextPhase();
+            DayCycleManager cycle = game.GetComponent<DayCycleManager>();
+            if (cycle != null && game.State.phase == Phase.Morning) cycle.NextPhase();     // the phase event closes the window
+        }
+
+        void OnConscriptsChanged(float value)
+        {
+            if (!isOpen || population == null) return;
+
+            int target = Mathf.RoundToInt(value);
+            if (target == game.State.population.conscripts) return;
+
+            population.SetConscripts(target);
+            Refresh();          // the numbers follow the hand
         }
 
         void Update()
         {
-            if (view == null) return;
+            if (!isOpen || Time.unscaledTime < nextRefresh) return;
 
-            ApplyVisibility();
-
-            if (isOpen && Time.unscaledTime >= nextRefresh)
-            {
-                nextRefresh = Time.unscaledTime + 0.2f;
-                Refresh();
-            }
-        }
-
-        void ApplyVisibility()
-        {
-            GameManager gm = GameManager.Instance;
-            bool morning = gm != null && gm.State != null && gm.State.phase == Phase.Morning;
-
-            UIHelper.SetActive(view.modal, isOpen);
-
-            // a small button brings the report back while the morning waits
-            UIHelper.SetActive(view.reopenButton.gameObject, !isOpen && morning && !NightSequence.Blocking);
+            Refresh();
         }
 
         void Refresh()
         {
-            GameManager gm = GameManager.Instance;
-            if (gm == null || gm.State == null) return;
+            nextRefresh = Time.unscaledTime + 0.2f;
+            if (game.State == null) return;
 
-            GameState state = gm.State;
-            BalanceConfig cfg = gm.Config;
+            UIHelper.SetText(view.title, $"Day {game.State.day} - Morning");
+            ShowVillage();
+            ShowTasks();
+            ShowPeople();
+            ShowFood();
+        }
 
-            UIHelper.SetText(view.title, $"<b>Day {state.day} - Morning</b>");
+        // ---------- What happened at night ----------
+
+        void ShowNight()
+        {
+            NightReport last = night != null ? night.LastReport : null;
+            bool known = last != null && game.State.day > 1;
+            UIHelper.SetActive(view.nightGroup, known);
+            if (!known) return;
+
+            UIHelper.SetActive(view.nightReport, last.raid && last.lines.Count > 0);
+            if (!last.raid)
+            {
+                UIHelper.SetText(view.nightResult, $"<color={GoodInk}>A quiet night. Nobody attacked.</color>");
+                return;
+            }
+
+            string result = last.breached
+                ? $"<color={BadInk}>{last.enemies} raiders broke through!</color>"
+                : $"<color={GoodInk}>{last.enemies} raiders were repelled.</color>";
+            UIHelper.SetText(view.nightResult, $"{result}\nSoldiers lost: {last.soldiersLost}    Raiders killed: {last.raidersKilled}");
 
             text.Clear();
-
-            // last night
-            NightManager night = gm.GetComponent<NightManager>();
-            NightReport last = night != null ? night.LastReport : null;
-            if (last != null && state.day > 1)
+            text.AppendLine("Commander: " + (string.IsNullOrEmpty(last.commanderName) ? "none" : last.commanderName));
+            foreach (NightReport.Line line in last.lines)
             {
-                if (!last.raid)
-                    text.AppendLine("Last night: <color=#7CFC7C>a quiet night</color>");
-                else if (last.breached)
-                    text.AppendLine($"Last night: <color=#FF6666>{last.enemies} raiders broke through</color>, soldiers lost {last.soldiersLost}");
-                else
-                    text.AppendLine($"Last night: <color=#7CFC7C>{last.enemies} raiders repelled</color>, soldiers lost {last.soldiersLost}");
+                if (line.kind == MessageKind.Info) text.AppendLine(line.text);
+                else text.AppendLine($"<color={(line.kind == MessageKind.Success ? GoodInk : WarnInk)}>{line.text}</color>");
             }
+            UIHelper.SetText(view.nightLines, text.ToString().TrimEnd());
 
-            // people
-            UnrestManager unrest = gm.GetComponent<UnrestManager>();
+            Canvas.ForceUpdateCanvases();
+            view.nightScroll.verticalNormalizedPosition = 1f;       // start from the first line
+        }
+
+        // ---------- The village ----------
+
+        void ShowVillage()
+        {
+            GameState s = game.State;
+
+            UIHelper.SetText(view.prosperity, $"{s.prosperity:0} / 100");
+
             int crowd = unrest != null ? unrest.Crowd : 0;
-            PopulationState p = state.population;
-            text.AppendLine($"People: villagers <b>{p.civilians}</b> (crowd {crowd}), conscripts <b>{p.conscripts}</b>, " +
-                            $"soldiers <b>{p.soldiers}</b> (at the gates {state.TotalGarrison}, free {state.FreeSoldiers})");
-            text.AppendLine($"Prosperity <b>{state.prosperity:0}</b>/100    Unrest <b>{state.unrest:0}</b>/100    " +
-                            $"Deserters <b>{state.deserters}</b>");
+            UIHelper.SetText(view.unrest, crowd > 0 ? $"{s.unrest:0} / 100, crowd {crowd}" : $"{s.unrest:0} / 100");
+            view.unrest.color = crowd > 0 ? Bad : Ink;
 
-            // food
-            if (cfg.foodItem != null)
-            {
-                int food = state.storage.CountOf(cfg.foodItem.id);
-                float need = p.Total * cfg.foodPerPersonPerDay;
-                float days = need > 0f ? food / need : 99f;
-                string color = days < 2f ? "#FF6666" : "#FFFFFF";
-                text.AppendLine($"Food <color={color}><b>{food}</b> ({days:0.#} day(s) of meals)</color>");
-            }
+            UIHelper.SetText(view.raidChance, Mathf.RoundToInt(s.tonightRaidChance * 100f) + "%");
+            view.raidChance.color = s.tonightRaidChance >= 0.3f ? Bad : Ink;
 
-            // gold
-            MilitaryManager military = gm.GetComponent<MilitaryManager>();
+            UIHelper.SetText(view.soldiers, s.TotalGarrison + " / " + s.FreeSoldiers);
+
             if (military != null)
             {
-                int wage = military.DailyWage;
-                string color = wage > 0 && military.Gold < wage ? "#FF6666" : "#FFFFFF";
-                text.AppendLine($"Gold <color={color}><b>{military.Gold}</b></color>    Soldier wages <b>{wage}</b> gold/day");
+                UIHelper.SetText(view.gold, military.Gold + " / " + military.DailyWage);
+                view.gold.color = military.Gold < military.DailyWage ? Bad : Ink;
             }
 
-            BuildingManager buildings = gm.GetComponent<BuildingManager>();
-            if (buildings != null && buildings.BrokenCount > 0)
-                text.AppendLine($"<color=#FFAA55>Broken buildings: {buildings.BrokenCount}</color>");
+            UIHelper.SetActive(view.desertersRow, s.deserters > 0);
+            UIHelper.SetText(view.deserters, s.deserters.ToString());
 
-            text.AppendLine($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>");
+            int broken = buildings != null ? buildings.BrokenCount : 0;
+            UIHelper.SetActive(view.brokenRow, broken > 0);
+            UIHelper.SetText(view.broken, broken.ToString());
 
-            // the bridge and the enemy village
-            if (BridgeBuilding.Instance != null)
+            BridgeBuilding bridge = BridgeBuilding.Instance;
+            UIHelper.SetActive(view.bridgeRow, bridge != null);
+            if (bridge != null)
             {
-                BridgeBuilding bridge = BridgeBuilding.Instance;
-                text.AppendLine(state.bridge.built
-                    ? "Bridge: <color=#7CFC7C>rebuilt, the way to the enemy village is open</color>"
-                    : $"Bridge: <b>{state.bridge.stage}/{bridge.StageCount}</b> stages finished");
+                UIHelper.SetText(view.bridge, s.bridge.built ? "rebuilt" : $"{s.bridge.stage} / {bridge.StageCount} stages");
+                view.bridge.color = s.bridge.built ? Good : Ink;
             }
 
-            if (state.bridge.built && WarManager.Instance != null)
-                text.AppendLine($"Enemy village: about <b>{WarManager.Instance.EnemyDefenders}</b> defenders. " +
-                                "The war room can launch the final assault.");
+            bool enemyKnown = s.bridge.built && WarManager.Instance != null;
+            UIHelper.SetActive(view.enemyRow, enemyKnown);
+            if (enemyKnown) UIHelper.SetText(view.enemy, "about " + WarManager.Instance.EnemyDefenders);
+        }
 
-            // tasks
-            text.AppendLine();
-            text.AppendLine("<b>Today's tasks</b>");
-            foreach (TaskProgress progress in state.dailyTasks)
+        void ShowTasks()
+        {
+            text.Clear();
+            foreach (TaskProgress progress in game.State.dailyTasks)
             {
-                TaskData data = gm.Tasks != null ? gm.Tasks.Get(progress.taskId) : null;
+                TaskData data = game.Tasks != null ? game.Tasks.Get(progress.taskId) : null;
                 string title = data != null ? data.title : progress.taskId;
-                text.AppendLine($"  {(progress.completed ? "[x]" : "[ ]")} {title}");
+                text.AppendLine("- " + title.Replace("Task_", ""));
+            }
+            UIHelper.SetText(view.tasks, text.Length > 0 ? text.ToString().TrimEnd() : "No tasks today");
+        }
+
+        // ---------- The decisions ----------
+
+        void ShowPeople()
+        {
+            PopulationState pop = game.State.population;
+            UIHelper.SetText(view.total, pop.Total.ToString());
+            GameHud.ShowParts(pop, view.parts, view.partLabels);
+
+            UIHelper.SetText(view.conscriptsLabel, pop.conscripts.ToString());
+            if (population != null)
+            {
+                view.conscripts.interactable = population.CanChangeConscripts && population.MaxConscripts > 0;
+                float max = Mathf.Max(1, population.MaxConscripts);
+                if (!Mathf.Approximately(view.conscripts.maxValue, max)) SetMaxQuietly(max);
+                view.conscripts.SetValueWithoutNotify(pop.conscripts);      // the game moved it, not the player
             }
 
-            UIHelper.SetText(view.body, text.ToString().TrimEnd());
+            bool hasHouses = buildings != null && buildings.HouseCount > 0;
+            UIHelper.SetActive(view.housingRow, hasHouses);
+            if (hasHouses)
+            {
+                int places = buildings.HousingCapacity;
+                UIHelper.SetText(view.housing, pop.Total + " / " + places);
+                view.housing.color = pop.Total > places ? Bad : Ink;
+            }
+        }
+
+        /// <summary>A smaller maximum moves the slider and would change the conscripts by itself.</summary>
+        void SetMaxQuietly(float max)
+        {
+            bool open = isOpen;
+            isOpen = false;                     // OnConscriptsChanged ignores the change
+            view.conscripts.maxValue = max;
+            isOpen = open;
+        }
+
+        void ShowFood()
+        {
+            ItemData food = game.Config.foodItem;
+            if (economy == null || food == null) return;
+
+            int need = economy.DailyFoodNeed;
+            UIHelper.SetText(view.foodNeed, need.ToString());
+
+            int stored = game.State.storage.CountOf(food.id);
+            float days = need > 0 ? (float)stored / need : 99f;
+            UIHelper.SetText(view.foodStored, need > 0 ? $"{stored} ({days:0.#} days)" : stored.ToString());
+            view.foodStored.color = days < 2f ? Bad : Ink;
+
+            UIHelper.SetText(view.productionTitle, $"Expected production (x{economy.ProductionMultiplier:0.##})");
+
+            int producedFood = 0;
+            int used = 0;
+            foreach (ItemAmount entry in economy.PreviewProduction())
+            {
+                if (entry.item == null) continue;
+                if (entry.item == food) producedFood = entry.amount;
+
+                if (used == productionChips.Count) productionChips.Add(Instantiate(view.productionTemplate, view.production));
+                HudChip chip = productionChips[used++];
+                UIHelper.SetActive(chip.gameObject, true);
+                chip.SetItem(entry.item);
+                UIHelper.SetText(chip.label, "+" + entry.amount);
+            }
+            for (int i = used; i < productionChips.Count; i++) UIHelper.SetActive(productionChips[i].gameObject, false);
+
+            int net = producedFood - need;
+            UIHelper.SetText(view.netFood, (net > 0 ? "+" : "") + net);
+            view.netFood.color = net >= 0 ? Good : Bad;
         }
     }
 }

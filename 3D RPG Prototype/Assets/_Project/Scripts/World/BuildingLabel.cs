@@ -40,6 +40,9 @@ namespace _3DRPGPrototype
         static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
         static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
 
+        /// <summary>True during the night animation: no name is shown above any building.</summary>
+        public static bool HideAll { get; set; }
+
         TextMeshPro labelMesh;
         Material labelMaterial;     // this label's own copy of the font material, never saved into the scene
 
@@ -183,7 +186,7 @@ namespace _3DRPGPrototype
             float parentScale = transform.lossyScale.x == 0f ? 1f : transform.lossyScale.x;
             labelMesh.transform.localScale = Vector3.one * (scale / parentScale);
 
-            labelMesh.enabled = hideCloserThan <= 0f || distance > hideCloserThan;
+            labelMesh.enabled = !HideAll && (hideCloserThan <= 0f || distance > hideCloserThan);
         }
     }
 }

@@ -42,15 +42,6 @@ namespace _3DRPGPrototype
         public TextMeshProUGUI totalLabel;
         public LayoutElement[] parts;                   // civilians, conscripts, soldiers
         public TextMeshProUGUI[] partLabels;
-        public TextMeshProUGUI conscriptsLabel;
-        public Slider conscripts;
-        public TextMeshProUGUI conscriptsHint;
-        public TextMeshProUGUI housingLabel;
-        public TextMeshProUGUI foodNeedLabel;
-        public TextMeshProUGUI productionTitle;
-        public RectTransform production;
-        public HudChip productionTemplate;
-        public TextMeshProUGUI netFoodLabel;
 
         [Header("Tasks and village")]
         public RectTransform taskList;
@@ -82,14 +73,10 @@ namespace _3DRPGPrototype
 
         GameManager game;
         DayCycleManager cycle;
-        PopulationManager population;
-        EconomyManager economy;
         MilitaryManager military;
-        BuildingManager buildings;
         CharacterRoster roster;
 
         readonly Dictionary<ItemData, HudChip> chips = new Dictionary<ItemData, HudChip>();
-        readonly List<HudChip> productionChips = new List<HudChip>();
         readonly List<HudTaskRow> taskRows = new List<HudTaskRow>();
         readonly List<HudPortrait> cards = new List<HudPortrait>();
         float nextRefresh;
@@ -105,21 +92,14 @@ namespace _3DRPGPrototype
             }
 
             cycle = game.GetComponent<DayCycleManager>();
-            population = game.GetComponent<PopulationManager>();
-            economy = game.GetComponent<EconomyManager>();
             military = game.GetComponent<MilitaryManager>();
-            buildings = game.GetComponent<BuildingManager>();
 
             chipTemplate.gameObject.SetActive(false);
-            productionTemplate.gameObject.SetActive(false);
             taskTemplate.gameObject.SetActive(false);
             portraitTemplate.gameObject.SetActive(false);
 
             BuildChips();
             BuildPortraits();
-
-            conscripts.wholeNumbers = true;
-            conscripts.onValueChanged.AddListener(OnConscriptsChanged);
 
             nextPhase.onClick.AddListener(() => { if (cycle != null) cycle.NextPhase(); });
             for (int i = 0; i < speedButtons.Length && i < speeds.Length; i++)
@@ -214,79 +194,24 @@ namespace _3DRPGPrototype
 
         // ---------- Population ----------
 
-        void OnConscriptsChanged(float value)
-        {
-            if (game.State == null || population == null) return;
-
-            int target = Mathf.RoundToInt(value);
-            if (target != game.State.population.conscripts) population.SetConscripts(target);
-        }
-
         void ShowPopulation()
         {
-            PopulationState pop = game.State.population;
-            int total = Mathf.Max(1, pop.Total);
-            UIHelper.SetText(totalLabel, pop.Total.ToString());
+            UIHelper.SetText(totalLabel, game.State.population.Total.ToString());
+            ShowParts(game.State.population, parts, partLabels);
+        }
 
+        /// <summary>The bar of civilians, conscripts and soldiers (the morning window has the same one).</summary>
+        public static void ShowParts(PopulationState pop, LayoutElement[] parts, TextMeshProUGUI[] labels)
+        {
+            int total = Mathf.Max(1, pop.Total);
             int[] counts = { pop.civilians, pop.conscripts, pop.soldiers };
             for (int i = 0; i < parts.Length && i < counts.Length; i++)
             {
                 UIHelper.SetActive(parts[i].gameObject, counts[i] > 0);
                 if (!Mathf.Approximately(parts[i].flexibleWidth, counts[i])) parts[i].flexibleWidth = counts[i];
                 // a very small part has no room for its number
-                UIHelper.SetText(partLabels[i], counts[i] >= total * 0.08f ? counts[i].ToString() : "");
+                UIHelper.SetText(labels[i], counts[i] >= total * 0.08f ? counts[i].ToString() : "");
             }
-
-            if (population != null)
-            {
-                // the slider works only in the morning
-                bool morning = population.CanChangeConscripts;
-                UIHelper.SetText(conscriptsLabel, pop.conscripts.ToString());
-                UIHelper.SetText(conscriptsHint, morning ? "It is morning: you can change it now" : "Can only be changed in the morning");
-                conscriptsHint.color = morning ? Good : Muted;
-
-                conscripts.interactable = morning;
-                conscripts.maxValue = Mathf.Max(1, population.MaxConscripts);
-                conscripts.SetValueWithoutNotify(pop.conscripts);       // the game moved it, not the player
-            }
-
-            bool hasHouses = buildings != null && buildings.HouseCount > 0;
-            UIHelper.SetActive(housingLabel.transform.parent.gameObject, hasHouses);
-            if (hasHouses)
-            {
-                int places = buildings.HousingCapacity;
-                UIHelper.SetText(housingLabel, pop.Total + " / " + places);
-                housingLabel.color = pop.Total > places ? Bad : Ink;
-            }
-
-            if (economy != null) ShowFood();
-        }
-
-        void ShowFood()
-        {
-            ItemData food = game.Config.foodItem;
-            int need = economy.DailyFoodNeed;
-            UIHelper.SetText(foodNeedLabel, need.ToString());
-            UIHelper.SetText(productionTitle, $"Expected production (x{economy.ProductionMultiplier:0.##})");
-
-            int producedFood = 0;
-            int used = 0;
-            foreach (ItemAmount entry in economy.PreviewProduction())
-            {
-                if (entry.item == null) continue;
-                if (entry.item == food) producedFood = entry.amount;
-
-                if (used == productionChips.Count) productionChips.Add(Instantiate(productionTemplate, production));
-                HudChip chip = productionChips[used++];
-                UIHelper.SetActive(chip.gameObject, true);
-                chip.SetItem(entry.item);
-                UIHelper.SetText(chip.label, "+" + entry.amount);
-            }
-            for (int i = used; i < productionChips.Count; i++) UIHelper.SetActive(productionChips[i].gameObject, false);
-
-            int net = producedFood - need;
-            UIHelper.SetText(netFoodLabel, (net > 0 ? "+" : "") + net);
-            netFoodLabel.color = net >= 0 ? Good : Bad;
         }
 
         // ---------- Tasks and village ----------

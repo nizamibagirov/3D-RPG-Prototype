@@ -22,6 +22,9 @@ namespace _3DRPGPrototype
         /// <summary>The report of the last finished night (null before the first night).</summary>
         public NightReport LastReport { get; private set; }
 
+        const float ReminderShare = 0.15f;      // the warning comes when this share of the day is left
+        bool reminded;
+
         void Start()
         {
             game = GetComponent<GameManager>();
@@ -40,6 +43,19 @@ namespace _3DRPGPrototype
             GameEvents.OnDayChanged += OnDayChanged;
         }
 
+        /// <summary>There is no free time after the day, so the player is warned before it ends.</summary>
+        void Update()
+        {
+            if (reminded || State.phase != Phase.Day) return;
+
+            GameClock clock = cycle != null ? cycle.Clock : null;
+            if (clock == null || !clock.IsTimed || clock.Remaining > clock.Duration * ReminderShare) return;
+
+            reminded = true;
+            GameMessages.Show($"The night is near! A commander needs at least {Cfg.commanderMinStamina:0} stamina and " +
+                              $"at most {Cfg.commanderMaxHunger:0} hunger. Check the gates, feed and rest your people.", MessageKind.Info);
+        }
+
         void OnDestroy()
         {
             GameEvents.OnPhaseChanged -= OnPhaseChanged;
@@ -49,14 +65,7 @@ namespace _3DRPGPrototype
         // ---------- Phases ----------
         void OnPhaseChanged(Phase phase)
         {
-            if (phase == Phase.Evening)
-            {
-                GameMessages.Show($"Evening: a commander (stamina at least {Cfg.commanderMinStamina:0}, " +
-                                  $"hunger at most {Cfg.commanderMaxHunger:0}) keeps the soldiers at full strength tonight. " +
-                                  "Check the gates, feed and rest your people.", MessageKind.Info);
-                return;
-            }
-
+            if (phase == Phase.Day) reminded = false;
             if (phase != Phase.Night) return;
 
             // roll the raid now, but keep it secret until the night is confirmed
@@ -119,7 +128,7 @@ namespace _3DRPGPrototype
             NightSequence sequence = GetComponent<NightSequence>();
             if (sequence != null)
             {
-                sequence.Begin(report);
+                sequence.Begin();
             }
             else
             {

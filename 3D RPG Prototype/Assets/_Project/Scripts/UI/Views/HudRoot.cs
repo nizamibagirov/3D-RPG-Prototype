@@ -58,6 +58,25 @@ namespace _3DRPGPrototype
             return instance;
         }
 
+        /// <summary>Hides everything on the screen except the windows (the night animation shows only its own button).</summary>
+        public void SetHidden(bool hidden)
+        {
+            foreach (Transform child in transform)
+            {
+                if (child == modalContainer) continue;
+
+                CanvasGroup group = child.GetComponent<CanvasGroup>();
+                if (group == null)
+                {
+                    if (!hidden) continue;
+                    group = child.gameObject.AddComponent<CanvasGroup>();
+                }
+
+                group.alpha = hidden ? 0f : 1f;
+                group.interactable = group.blocksRaycasts = !hidden;
+            }
+        }
+
         int OrderOf(Transform t) => orders.TryGetValue(t, out int order) ? order : 0;
     }
 }
