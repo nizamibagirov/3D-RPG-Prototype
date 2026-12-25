@@ -1,37 +1,58 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace _3DRPGPrototype
 {
+    /// <summary>Something that one unit of an order needs (a material, a conscript...).</summary>
+    public class OrderNeed
+    {
+        public readonly Sprite icon;
+        public readonly string name;
+        public readonly int have;
+        public readonly int need;
+
+        public OrderNeed(Sprite icon, string name, int have, int need)
+        {
+            this.icon = icon;
+            this.name = name;
+            this.have = have;
+            this.need = need;
+        }
+
+        public OrderNeed(ItemData item, int have, int need) : this(item.icon, item.displayName, have, need) { }
+    }
+
     /// <summary>One choice in the order window (a recipe, "train soldiers"...).</summary>
     public class OrderOption
     {
         public string label;
-        public string details;          // rich text shown under the list
+        public Sprite icon;
+        public string needsTitle;       // written above the needs
+        public List<OrderNeed> needs;   // for one unit
+        public string details;          // optional rich text
         public int maxQuantity;         // 0 = cannot be ordered right now
         public float secondsPerUnit;    // effective time for the character (speciality speed included)
         public Action<int> start;       // called with the chosen quantity
     }
 
     /// <summary>
-    /// Temporary IMGUI window: pick an option, choose a quantity with a slider and press Start.
-    /// The options are re-read every frame, so the numbers follow the inventory live.
+    /// Logic of the order window (the look is in the OrderPanel prefab): pick an option, choose a quantity and press Start.
+    /// The options are re-read all the time, so the numbers follow the inventory live.
     /// </summary>
     public class OrderWindow : MonoBehaviour
     {
         public static OrderWindow Instance { get; private set; }
 
-        [SerializeField] OrderWindowView windowPrefab;
+        [Tooltip("Assigned by the menu Tools > Village > UI > Put New Windows Into The Game")]
+        [SerializeField] OrderPanelView panelPrefab;
 
-        static readonly Color SelectedColor = new Color(0.29f, 0.44f, 0.71f, 1f);
+        static readonly Color Good = new Color32(0x3F, 0x73, 0x27, 255);
+        static readonly Color Bad = new Color32(0xAB, 0x2F, 0x24, 255);
 
-        OrderWindowView view;
-        Color baseColor = new Color(0.20f, 0.22f, 0.28f, 1f);
-        readonly List<Button> optionButtons = new List<Button>();
-
+        OrderPanelView view;
+        readonly List<OrderOptionView> optionViews = new List<OrderOptionView>();
+        readonly List<OrderNeedView> needViews = new List<OrderNeedView>();
 
         CharacterAgent agent;
         Transform counterpart;
@@ -51,20 +72,20 @@ namespace _3DRPGPrototype
 
         private void Start()
         {
-            if (windowPrefab == null || HudRoot.Instance == null)
+            if (panelPrefab == null || HudRoot.Instance == null)
             {
-                Debug.LogError("OrderWindow: the window prefab is not assigned or there is no HudRoot in the scene.");
+                Debug.LogError("OrderWindow: the panel prefab is not assigned. Run Tools > Village > UI > Put New Windows Into The Game.");
                 enabled = false;
                 return;
             }
 
-            view = Instantiate(windowPrefab, HudRoot.Instance.transform);
-
-            // the normal color of the option buttons comes from the prefab
-            if (view.optionButtonPrefab != null) baseColor = view.optionButtonPrefab.colors.normalColor;
+            view = Instantiate(panelPrefab, HudRoot.Instance.transform);
+            view.optionTemplate.gameObject.SetActive(false);
+            view.needTemplate.gameObject.SetActive(false);
 
             view.startButton.onClick.AddListener(OnStart);
             view.closeButton.onClick.AddListener(Close);
+            view.crossButton.onClick.AddListener(Close);
             view.quantitySlider.wholeNumbers = true;
             view.quantitySlider.onValueChanged.AddListener(OnQuantityChanged);
 
@@ -90,7 +111,7 @@ namespace _3DRPGPrototype
             quantity = 1;
             isOpen = true;
 
-            view.title.text = $"<b>{title}</b>";
+            view.title.text = title;
             view.gameObject.SetActive(true);
             view.transform.SetAsLastSibling();
 
@@ -153,53 +174,71 @@ namespace _3DRPGPrototype
 
             selected = Mathf.Clamp(selected, 0, options.Count - 1);
 
-            // one button per option
-            while (optionButtons.Count < options.Count)
-            {
-                Button button = Instantiate(view.optionButtonPrefab, view.optionsContainer);
-                int index = optionButtons.Count;
-                button.onClick.AddListener(() => Select(index));
-                optionButtons.Add(button);
-            }
-
-            while (optionButtons.Count > options.Count)
-            {
-                GameObject last = optionButtons[optionButtons.Count - 1].gameObject;
-                last.SetActive(false);                      // leaves the layout at once
-                Destroy(last);
-                optionButtons.RemoveAt(optionButtons.Count - 1);
-            }
-
-            for (int i = 0; i < options.Count; i++)
-            {
-                SetText(optionButtons[i].GetComponentInChildren<TMP_Text>(true), options[i].label);
-                SetNormalColor(optionButtons[i], i == selected ? SelectedColor : baseColor);
-            }
-
-            // the chosen option
-            OrderOption option = options[selected];
-            SetText(view.details, option.details);
-
-            bool canOrder = option.maxQuantity > 0;
-            view.cannotOrder.gameObject.SetActive(!canOrder);
-            view.quantityGroup.SetActive(canOrder);
-            view.startButton.interactable = canOrder;
-
-            if (canOrder)
-            {
-                quantity = Mathf.Clamp(quantity, 1, option.maxQuantity);
-
-                SetText(view.quantityLabel, $"Quantity: {quantity} / {option.maxQuantity}");
-
-                view.quantitySlider.gameObject.SetActive(option.maxQuantity > 1);
-                view.quantitySlider.minValue = 1;
-                view.quantitySlider.maxValue = option.maxQuantity;
-                view.quantitySlider.SetValueWithoutNotify(quantity);
-
-                SetText(view.timeLabel, $"Total time: {quantity * option.secondsPerUnit:0.#} s");
-            }
+            ShowOptions(options);
+            ShowChosen(options[selected]);
 
             refreshing = false;
+        }
+
+        void ShowOptions(List<OrderOption> options)
+        {
+            // one button per option
+            while (optionViews.Count < options.Count)
+            {
+                OrderOptionView created = Instantiate(view.optionTemplate, view.optionsContainer);
+                int index = optionViews.Count;              // copy for the lambda
+                created.button.onClick.AddListener(() => Select(index));
+                optionViews.Add(created);
+            }
+
+            for (int i = 0; i < optionViews.Count; i++)
+            {
+                OrderOptionView row = optionViews[i];
+                UIHelper.SetActive(row.gameObject, i < options.Count);
+                if (i >= options.Count) continue;
+
+                OrderOption option = options[i];
+                row.Show(option.icon, option.label, option.maxQuantity > 0 ? "up to " + option.maxQuantity : "not possible now", i == selected);
+            }
+        }
+
+        void ShowChosen(OrderOption option)
+        {
+            UIHelper.SetText(view.optionTitle, option.label);
+            UIHelper.SetText(view.timeEach, $"{option.secondsPerUnit:0.#} s each");
+            UIHelper.SetOptional(view.needsTitle, option.needsTitle);
+            UIHelper.SetOptional(view.details, option.details);
+
+            int count = option.needs != null ? option.needs.Count : 0;
+            while (needViews.Count < count) needViews.Add(Instantiate(view.needTemplate, view.needsContainer));
+            for (int i = 0; i < needViews.Count; i++)
+            {
+                UIHelper.SetActive(needViews[i].gameObject, i < count);
+                if (i >= count) continue;
+
+                OrderNeed need = option.needs[i];
+                needViews[i].icon.sprite = need.icon;
+                needViews[i].icon.enabled = need.icon != null;
+                UIHelper.SetText(needViews[i].title, need.name);
+                UIHelper.SetText(needViews[i].count, need.have + " / " + need.need);
+                needViews[i].count.color = need.have >= need.need ? Good : Bad;
+            }
+
+            bool canOrder = option.maxQuantity > 0;
+            UIHelper.SetActive(view.cannotOrder.gameObject, !canOrder);
+            UIHelper.SetActive(view.quantityGroup, canOrder);
+            view.startButton.interactable = canOrder;
+            if (!canOrder) return;
+
+            quantity = Mathf.Clamp(quantity, 1, option.maxQuantity);
+            UIHelper.SetText(view.quantityLabel, quantity + " / " + option.maxQuantity);
+
+            UIHelper.SetActive(view.quantitySlider.gameObject, option.maxQuantity > 1);
+            view.quantitySlider.minValue = 1;
+            view.quantitySlider.maxValue = option.maxQuantity;
+            view.quantitySlider.SetValueWithoutNotify(quantity);
+
+            UIHelper.SetText(view.timeLabel, $"{quantity * option.secondsPerUnit:0.#} s");
         }
 
         void Select(int index)
@@ -232,23 +271,6 @@ namespace _3DRPGPrototype
 
             Close();                          // close first: starting the order may change what we show
             start?.Invoke(chosen);
-        }
-
-        // ---------- Small helpers ----------
-        static void SetText(TMP_Text label, string text)
-        {
-            if (label != null && label.text != text) label.text = text;
-        }
-
-        // the "selected" color is set too, otherwise a clicked button would show the selected color of the prefab
-        static void SetNormalColor(Button button, Color color)
-        {
-            ColorBlock colors = button.colors;
-            if (colors.normalColor == color) return;
-
-            colors.normalColor = color;
-            colors.selectedColor = color;
-            button.colors = colors;
         }
     }
 }

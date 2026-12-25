@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Task_inviteSettlers
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskData
   id: Task_inviteSettlers
-  title: Task_inviteSettlers
+  title: Invite settlers
   description: 
   scope: 0
   availability: 5

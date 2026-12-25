@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Task_CalmThePeople
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskData
   id: Task_CalmThePeople
-  title: Task_CalmThePeople
+  title: Calm the people
   description: 
   scope: 0
   availability: 3

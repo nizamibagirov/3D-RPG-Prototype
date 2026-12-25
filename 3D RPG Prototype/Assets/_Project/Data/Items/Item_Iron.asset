@@ -15,7 +15,7 @@ MonoBehaviour:
   id: iron
   displayName: Iron
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b8b37f88897d2f2d1d8829b154f6ad12, type: 3}
   worldColor: {r: 0.5471698, g: 0.48264506, b: 0.48264506, a: 1}
   worldPrefab: {fileID: 0}
   desiredStock: 50

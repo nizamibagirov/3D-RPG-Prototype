@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 namespace _3DRPGPrototype
@@ -14,6 +13,10 @@ namespace _3DRPGPrototype
         [Header("Training")]
         [Tooltip("Seconds needed to train one soldier by a character with speed 1")]
         [SerializeField, Min(0.1f)] float trainSecondsPerSoldier = 5f;
+
+        [Header("Pictures in the order window")]
+        [SerializeField] Sprite soldierIcon;
+        [SerializeField] Sprite conscriptIcon;
 
         // an order waits here between pressing Start in the window and the character starting the job
         readonly Dictionary<CharacterAgent, int> pending = new Dictionary<CharacterAgent, int>();
@@ -87,19 +90,19 @@ namespace _3DRPGPrototype
 
             float seconds = trainSecondsPerSoldier / Mathf.Max(0.01f, agent.SpeedFor(JobKind.Train));
 
-            var details = new StringBuilder();
-            details.Append($"Conscripts waiting: {conscripts}");
-            details.Append("\nEquipment per soldier (in the character's inventory):");
-            details.Append("\n" + OrderWindow.Requirement(swordItem.displayName, swords, 1));
-            details.Append("\n" + OrderWindow.Requirement(armorItem.displayName, armors, 1));
-            details.Append($"\nTime per soldier: {seconds:0.#} s");
-
             return new List<OrderOption>
             {
                 new OrderOption
                 {
                     label = "Train soldiers",
-                    details = details.ToString(),
+                    icon = soldierIcon,
+                    needsTitle = $"For one soldier (equipment from the inventory of {agent.DisplayName})",
+                    needs = new List<OrderNeed>
+                    {
+                        new OrderNeed(conscriptIcon, "Conscript", conscripts, 1),
+                        new OrderNeed(swordItem, swords, 1),
+                        new OrderNeed(armorItem, armors, 1)
+                    },
                     maxQuantity = Mathf.Min(conscripts, Mathf.Min(swords, armors)),
                     secondsPerUnit = seconds,
                     start = quantity =>

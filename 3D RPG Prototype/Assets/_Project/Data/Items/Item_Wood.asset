@@ -15,7 +15,7 @@ MonoBehaviour:
   id: wood
   displayName: Wood
   maxStack: 5
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 43354b0bf353ac4205c9174ef8594eb9, type: 3}
   worldColor: {r: 0.4433962, g: 0.16941082, b: 0.16941082, a: 1}
   worldPrefab: {fileID: 4911205218589311493, guid: 5c0818bbf0c88fc40999f40cec7f41e1, type: 3}
   desiredStock: 100

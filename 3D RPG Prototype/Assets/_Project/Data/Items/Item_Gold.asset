@@ -15,7 +15,7 @@ MonoBehaviour:
   id: gold
   displayName: Gold
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 08e6c3b23a0531a4579b9c765ee249aa, type: 3}
   worldColor: {r: 0.9622642, g: 0.7198309, b: 0.30411178, a: 1}
   worldPrefab: {fileID: 0}
   desiredStock: 200

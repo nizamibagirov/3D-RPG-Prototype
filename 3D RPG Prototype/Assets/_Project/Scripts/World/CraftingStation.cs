@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 namespace _3DRPGPrototype
@@ -111,7 +110,10 @@ namespace _3DRPGPrototype
                 options.Add(new OrderOption
                 {
                     label = recipe.outputAmount > 1 ? $"{recipe.output.displayName} x{recipe.outputAmount}" : recipe.output.displayName,
-                    details = Describe(recipe, agent, seconds),
+                    icon = recipe.output.icon,
+                    needsTitle = $"Materials for one, from the inventory of {agent.DisplayName}",
+                    needs = Needs(recipe, agent),
+                    details = recipe.outputAmount > 1 ? $"One order makes {recipe.outputAmount} {recipe.output.displayName}" : "",
                     maxQuantity = MaxCraftable(recipe, agent),
                     secondsPerUnit = seconds,
                     start = quantity =>
@@ -138,21 +140,17 @@ namespace _3DRPGPrototype
             return max == int.MaxValue ? 0 : max;
         }
 
-        string Describe(RecipeData recipe, CharacterAgent agent, float seconds)
+        List<OrderNeed> Needs(RecipeData recipe, CharacterAgent agent)
         {
-            var sb = new StringBuilder();
-            sb.Append($"Makes: {recipe.output.displayName} x{recipe.outputAmount}");
-            sb.Append("\nMaterials per unit (in the character's inventory):");
+            var needs = new List<OrderNeed>();
 
             foreach (ItemAmount input in recipe.inputs)
             {
                 if (input.item == null) continue;
-                sb.Append("\n" + OrderWindow.Requirement(input.item.displayName,
-                                                         agent.Inventory.CountOf(input.item.id), Needed(input, agent)));
+                needs.Add(new OrderNeed(input.item, agent.Inventory.CountOf(input.item.id), Needed(input, agent)));
             }
 
-            sb.Append($"\nTime per unit: {seconds:0.#} s");
-            return sb.ToString();
+            return needs;
         }
 
         public override string GetHoverText(CharacterAgent viewer)

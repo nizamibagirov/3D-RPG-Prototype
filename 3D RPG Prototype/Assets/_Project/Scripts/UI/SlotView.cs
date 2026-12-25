@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -5,36 +6,32 @@ using UnityEngine.UI;
 
 namespace _3DRPGPrototype
 {
+    /// <summary>One slot of an inventory: drag and drop, Shift + click.</summary>
     public class SlotView : MonoBehaviour,
-        IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, IPointerClickHandler
+        IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, IPointerClickHandler,
+        IPointerEnterHandler, IPointerExitHandler
     {
+        public Image background;
+        public Image icon;
+        public GameObject countBadge;
+        public TextMeshProUGUI count;
+        public Color hoverColor = new Color(1f, 0.93f, 0.7f);
+
         public InventoryPanel Panel { get; private set; }
         public int Index { get; private set; }
 
-        Image icon;
-        Text label;
         ItemStack current;
         ItemData currentItem;
         bool dragging;
+        bool hovered;
 
         public bool HasItem => !current.IsEmpty;
 
-        public static SlotView Create(Transform parent, InventoryPanel panel, int index)
+        public void Init(InventoryPanel panel, int index)
         {
-            var bg = UIFactory.NewImage("Slot_" + index, parent, new Color(1f, 1f, 1f, 0.12f));
-            var slot = bg.gameObject.AddComponent<SlotView>();
-            slot.Panel = panel;
-            slot.Index = index;
-
-            slot.icon = UIFactory.NewImage("Icon", bg.transform, Color.white, false);
-            UIFactory.Stretch(slot.icon.rectTransform, new Vector2(10f, 16f), new Vector2(-10f, -6f));
-
-            slot.label = UIFactory.NewText("Label", bg.transform, "", 11, TextAnchor.LowerCenter, Color.white);
-            UIFactory.Stretch(slot.label.rectTransform, new Vector2(2f, 0f), new Vector2(-2f, 0f));
-            slot.label.gameObject.AddComponent<Shadow>();
-
-            slot.Show(default, null);
-            return slot;
+            Panel = panel;
+            Index = index;
+            Show(default, null);
         }
 
         public void Show(ItemStack stack, ItemData item)
@@ -42,27 +39,53 @@ namespace _3DRPGPrototype
             current = stack;
             currentItem = item;
 
-            if(stack.IsEmpty)
+            icon.enabled = !stack.IsEmpty;
+            UIHelper.SetActive(countBadge, stack.count > 1);
+
+            if (!stack.IsEmpty)
             {
-                icon.enabled = false;
-                label.text = "";
-                return;
+                ShowIcon(icon, item, 1f);
+                UIHelper.SetText(count, stack.count.ToString());
             }
 
-            icon.enabled = true;
-            if (item != null && item.icon != null)
-            {
-                icon.sprite = item.icon;
-                icon.color = Color.white;
-            }
-            else
-            {
-                icon.sprite = null;             // there isnt sprite
-                item.worldColor = item != null ? item.worldColor : Color.magenta;
-            }
+            if (hovered) Panel.Window.ShowHint(currentItem, current);
+        }
 
-            string itemName = item != null ? item.displayName : stack.itemId;
-            label.text = stack.count > 1 ? $"{itemName} x{stack.count}" : itemName;
+        /// <summary>The picture of the item, or a colored square when it has none.</summary>
+        public static void ShowIcon(Image image, ItemData item, float alpha)
+        {
+            bool hasPicture = item != null && item.icon != null;
+            Color color = hasPicture ? Color.white : item != null ? item.worldColor : Color.magenta;
+            color.a = alpha;
+
+            image.sprite = hasPicture ? item.icon : null;
+            image.color = color;
+        }
+
+        // -------------- Hover --------------
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            hovered = true;
+            background.color = hoverColor;
+            Panel.Window.ShowHint(currentItem, current);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            LeaveHover();
+            Panel.Window.ShowHint(null, default);
+        }
+
+        void OnDisable()
+        {
+            LeaveHover();
+        }
+
+        void LeaveHover()
+        {
+            hovered = false;
+            background.color = Color.white;
         }
 
         // -------------- Drag --------------
@@ -89,11 +112,12 @@ namespace _3DRPGPrototype
         {
             SlotView source = e.pointerDrag != null ? e.pointerDrag.GetComponent<SlotView>() : null;
             if (source == null || !source.dragging) return;
+            if (source.Panel.Inventory == null || Panel.Inventory == null) return;      // the window was closed meanwhile
 
             Inventory.Move(source.Panel.Inventory, source.Index, Panel.Inventory, Index, GameManager.Instance.Items);
         }
 
-        // Shift + left click: send stact to other inventory
+        // Shift + left click: send the stack to the other inventory
         public void OnPointerClick(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Left || !HasItem) return;

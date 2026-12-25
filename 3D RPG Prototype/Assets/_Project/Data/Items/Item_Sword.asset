@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Item_Sword
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.ItemData
   id: sword
-  displayName: Item_Sword
+  displayName: Sword
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: fc4987bd1374944f0a4b792067c395bb, type: 3}
   worldColor: {r: 1, g: 1, b: 1, a: 1}
   worldPrefab: {fileID: 0}
   desiredStock: 50

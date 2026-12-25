@@ -15,7 +15,7 @@ MonoBehaviour:
   id: food
   displayName: Food
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: afd94d41e38b2bfb5b741fe6a791e36c, type: 3}
   worldColor: {r: 0.9622642, g: 0.891744, b: 0.12255252, a: 1}
   worldPrefab: {fileID: 0}
   desiredStock: 400

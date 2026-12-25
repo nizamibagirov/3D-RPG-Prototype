@@ -1,54 +1,39 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace _3DRPGPrototype
 {
+    /// <summary>Shows the slots of one inventory (a part of the TransferPanel prefab).</summary>
     public class InventoryPanel : MonoBehaviour
     {
+        public RectTransform content;
+        public GridLayoutGroup grid;
+        public SlotView slotTemplate;
+        [Tooltip("Its preferred height is set from the number of visible rows")]
+        public LayoutElement size;
+
         public Inventory Inventory { get; private set; }
         public TransferWindow Window { get; private set; }
 
-        RectTransform content;
-        SlotView[] slots = new SlotView[0];
+        readonly List<SlotView> slots = new List<SlotView>();       // reused: the storage has more than a hundred
 
-        public static InventoryPanel Create(Transform parent, TransferWindow window)
+        public void Init(TransferWindow window)
         {
-            Image rootImage = UIFactory.NewImage("InventoryPanel", parent, new Color(0f, 0f, 0f, 0.35f));
-            var panel = rootImage.gameObject.AddComponent<InventoryPanel>();
-            panel.Window = window;
+            Window = window;
+            slotTemplate.gameObject.SetActive(false);
+        }
 
-            var scroll = rootImage.gameObject.AddComponent<ScrollRect>();
+        public int RowsFor(Inventory inventory)
+        {
+            return inventory == null ? 0 : Mathf.CeilToInt((float)inventory.Size / grid.constraintCount);
+        }
 
-            Image viewport = UIFactory.NewImage("Viewport", rootImage.transform, new Color(1f, 1f, 1f, 0.01f));
-            UIFactory.Stretch(viewport.rectTransform, Vector2.zero, Vector2.zero);
-            viewport.gameObject.AddComponent<RectMask2D>();
-
-            RectTransform contentRect = UIFactory.NewRect("Content", viewport.transform);
-            contentRect.anchorMin = new Vector2(0f, 1f);
-            contentRect.anchorMax = new Vector2(1f, 1f);
-            contentRect.pivot = new Vector2(0.5f, 1f);
-            contentRect.offsetMin = Vector2.zero;
-            contentRect.offsetMax = Vector2.zero;
-
-            var grid = contentRect.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(64f, 64f);
-            grid.spacing = new Vector2(6f, 6f);
-            grid.padding = new RectOffset(8, 8, 8, 8);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 6;
-
-            var fitter = contentRect.gameObject.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            scroll.viewport = viewport.rectTransform;
-            scroll.content = contentRect;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 30f;
-
-            panel.content = contentRect;
-            return panel;
+        public void SetVisibleRows(int rows)
+        {
+            float height = rows * grid.cellSize.y + (rows - 1) * grid.spacing.y + 16f;
+            size.minHeight = height;
+            size.preferredHeight = height;
         }
 
         /// <summary>Attach the panel to this inventory (clears it if null).</summary>
@@ -56,21 +41,19 @@ namespace _3DRPGPrototype
         {
             Unbind();
             Inventory = inventory;
+            content.anchoredPosition = Vector2.zero;    // scroll up
 
-            for (int i = content.childCount - 1; i >= 0; i--)
+            int count = inventory != null ? inventory.Size : 0;
+            while (slots.Count < count)
             {
-                GameObject child = content.GetChild(i).gameObject;
-                child.SetActive(false);
-                Destroy(child);
+                SlotView slot = Instantiate(slotTemplate, content);
+                slot.name = "Slot_" + slots.Count;
+                slot.Init(this, slots.Count);
+                slots.Add(slot);
             }
-            content.anchoredPosition = Vector2.zero;    // Scroll up
-            slots = new SlotView[0];
+            for (int i = 0; i < slots.Count; i++) slots[i].gameObject.SetActive(i < count);
 
             if (inventory == null) return;
-
-            slots = new SlotView[inventory.Size];
-            for (int i = 0; i < slots.Length; i++)
-                slots[i] = SlotView.Create(content, this, i);
 
             inventory.Changed += Refresh;
             Refresh();
@@ -87,7 +70,7 @@ namespace _3DRPGPrototype
             if (Inventory == null) return;
 
             ItemDatabase db = GameManager.Instance.Items;
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < Inventory.Size && i < slots.Count; i++)
             {
                 ItemStack stack = Inventory.Get(i);
                 ItemData item = stack.IsEmpty ? null : db.Get(stack.itemId);

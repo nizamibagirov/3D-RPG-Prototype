@@ -67,15 +67,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: Morning report
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4d7673449055c9c4f89b52426e385869, type: 2}
+  m_sharedMaterial: {fileID: 6376274855566165985, guid: 4d7673449055c9c4f89b52426e385869, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294110187
-  m_fontColor: {r: 0.92156863, g: 0.92156863, b: 0.9490196, a: 1}
+  m_fontColor: {r: 0.972549, g: 0.9372549, b: 0.8392157, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -92,8 +92,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 18
-  m_fontSizeBase: 18
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -205,7 +205,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: b255a01399995055867d6acb631ed395, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -236,11 +236,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 0.2, g: 0.21960784, b: 0.2784314, a: 1}
-    m_HighlightedColor: {r: 0.3019608, g: 0.32941177, b: 0.41960785, a: 1}
-    m_PressedColor: {r: 0.9019608, g: 0.72156864, b: 0.2, a: 1}
-    m_SelectedColor: {r: 0.2, g: 0.21960784, b: 0.2784314, a: 1}
-    m_DisabledColor: {r: 0.14901961, g: 0.16078432, b: 0.2, a: 0.5019608}
+    m_NormalColor: {r: 0.6, g: 0.41, b: 0.25, a: 1}
+    m_HighlightedColor: {r: 0.75, g: 0.54, b: 0.34, a: 1}
+    m_PressedColor: {r: 0.45, g: 0.29, b: 0.17, a: 1}
+    m_SelectedColor: {r: 0.6, g: 0.41, b: 0.25, a: 1}
+    m_DisabledColor: {r: 0.5, g: 0.43, b: 0.35, a: 0.6}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -273,9 +273,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 34
+  m_MinHeight: 44
   m_PreferredWidth: -1
-  m_PreferredHeight: 34
+  m_PreferredHeight: 44
   m_FlexibleWidth: 1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Task_FindDeserters
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.TaskData
   id: Task_FindDeserters
-  title: Task_FindDeserters
+  title: Find deserters
   description: 
   scope: 0
   availability: 4

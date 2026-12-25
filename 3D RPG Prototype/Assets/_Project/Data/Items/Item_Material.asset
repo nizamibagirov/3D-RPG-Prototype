@@ -15,7 +15,7 @@ MonoBehaviour:
   id: material
   displayName: Material
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 11ac23e380400383ae2d8f732f5db2b9, type: 3}
   worldColor: {r: 1, g: 1, b: 1, a: 1}
   worldPrefab: {fileID: 0}
   desiredStock: 30
