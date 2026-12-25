@@ -56,6 +56,7 @@ namespace _3DRPGPrototype
                     game.State.choppedTrees.Add(treeId);
 
                 Vector3 center = transform.position;
+                GameAudio.PlayAt(SoundId.TreeFall, center);
 
                 for(int i = 0; i < dropCount; i++)
                 {

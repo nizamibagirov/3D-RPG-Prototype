@@ -46,6 +46,17 @@ namespace _3DRPGPrototype
         /// <summary>How far the model stands from the character object (only while he cuts a tree).</summary>
         public Vector3 Offset { get; private set; }
 
+        /// <summary>The animation that is played now, and how far it is (a loop goes on: 1.5 = the middle of the second time).</summary>
+        public string Current { get; private set; }
+        public float CurrentTime
+        {
+            get
+            {
+                AnimationState state = Current != null ? anim[Current] : null;
+                return state != null ? state.normalizedTime : 0f;
+            }
+        }
+
         void Awake()
         {
             anim = GetComponent<Animation>();
@@ -213,6 +224,7 @@ namespace _3DRPGPrototype
 
             state.speed = clipSpeed;
             anim.CrossFade(clip, Fade);
+            Current = clip;
         }
 
         void PlayOnce(string clip)
@@ -223,6 +235,7 @@ namespace _3DRPGPrototype
             state.time = 0f;
             state.speed = 1f;
             anim.CrossFade(clip, 0.1f);
+            Current = clip;
             once = clip;
             onceLeft = Mathf.Max(0.1f, state.length - Fade);
         }

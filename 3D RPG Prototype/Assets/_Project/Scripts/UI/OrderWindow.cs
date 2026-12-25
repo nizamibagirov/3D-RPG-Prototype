@@ -60,6 +60,7 @@ namespace _3DRPGPrototype
         Func<List<OrderOption>> optionsProvider;
 
         bool isOpen;
+        public bool IsOpen => isOpen;
         bool refreshing;
         int selected;
         int quantity = 1;

@@ -1,0 +1,289 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 217c2b9bd4db3b904b3210f88e6c3ded, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.SoundBank
+  sounds:
+  - name: Click
+    id: 1
+    clips:
+    - {fileID: 8300000, guid: 2edb39c26733b8a3556de8b318383200, type: 3}
+    volume: 0.45
+    pitchChange: 0
+  - name: WindowOpen
+    id: 2
+    clips:
+    - {fileID: 8300000, guid: b50f35450a561f298a0bad592fccf32d, type: 3}
+    volume: 0.45
+    pitchChange: 0
+  - name: WindowClose
+    id: 3
+    clips:
+    - {fileID: 8300000, guid: 5e65748d6d3d18e089f90fcf8623231a, type: 3}
+    volume: 0.45
+    pitchChange: 0
+  - name: Item
+    id: 4
+    clips:
+    - {fileID: 8300000, guid: d1d9b0f29a3101c29c9449db0736a488, type: 3}
+    - {fileID: 8300000, guid: 619986f72743bb73b17d85eafa11a386, type: 3}
+    volume: 0.5
+    pitchChange: 0.05
+  - name: Coins
+    id: 5
+    clips:
+    - {fileID: 8300000, guid: 875796fb9991baee99ebf49ccb864ac9, type: 3}
+    - {fileID: 8300000, guid: e462e1066162c3f274cd2e7feba20cfe, type: 3}
+    - {fileID: 8300000, guid: 78432ac660e0311954275dc9bfc1625a, type: 3}
+    volume: 0.7
+    pitchChange: 0.04
+  - name: Success
+    id: 6
+    clips:
+    - {fileID: 8300000, guid: e80dda6a855116328621f373da471a72, type: 3}
+    volume: 0.55
+    pitchChange: 0
+  - name: Warning
+    id: 7
+    clips:
+    - {fileID: 8300000, guid: 02bc0b13fe4a9d5af57949c82395fed2, type: 3}
+    volume: 0.6
+    pitchChange: 0
+  - name: TaskDone
+    id: 8
+    clips:
+    - {fileID: 8300000, guid: 4326ea71f63a5648854ead0be3def5e8, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Footstep
+    id: 9
+    clips:
+    - {fileID: 8300000, guid: 2ebd4e8356d19ec1bf4e9f3a573c3090, type: 3}
+    - {fileID: 8300000, guid: 2a7ee6f66279ecfaf4c7461b11ba9185, type: 3}
+    - {fileID: 8300000, guid: 2597c742de5f25e031e4b14cd880c923, type: 3}
+    - {fileID: 8300000, guid: e95fdebf08ef3fc70e0d4b843400d688, type: 3}
+    - {fileID: 8300000, guid: 22581da60ae1c96841358c140a7b774d, type: 3}
+    - {fileID: 8300000, guid: 24411664eb6d75b0314cee95f2963374, type: 3}
+    volume: 0.4
+    pitchChange: 0.08
+  - name: AxeHit
+    id: 10
+    clips:
+    - {fileID: 8300000, guid: ffafafc9caf511546ea7bd998cf1c993, type: 3}
+    - {fileID: 8300000, guid: e28a7099133c5f1e7b61a7cf9822350b, type: 3}
+    - {fileID: 8300000, guid: 636ea982ea0885f91398ab931d2df4d7, type: 3}
+    - {fileID: 8300000, guid: 5d03b58e7accf167b5648f6b5eea8950, type: 3}
+    volume: 0.85
+    pitchChange: 0.05
+  - name: TreeFall
+    id: 11
+    clips:
+    - {fileID: 8300000, guid: 4c5530beea8d4700386d2bcd1f49b917, type: 3}
+    - {fileID: 8300000, guid: ae1cb8116d518fadbaffc6d55e39cbad, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: PickHit
+    id: 12
+    clips:
+    - {fileID: 8300000, guid: d086515b99c4b2bde77f3af9d3e3160b, type: 3}
+    - {fileID: 8300000, guid: de4076ea0eb041b22299663afd43be25, type: 3}
+    - {fileID: 8300000, guid: 582614c090123275c9da1a0dfcafaebd, type: 3}
+    - {fileID: 8300000, guid: 90ba2b0021e99ac1390b0d259e910065, type: 3}
+    volume: 0.85
+    pitchChange: 0.05
+  - name: HammerHit
+    id: 13
+    clips:
+    - {fileID: 8300000, guid: 287c2e3e13a406eb04918ab99313a442, type: 3}
+    - {fileID: 8300000, guid: 25ca27f1730ba125863d0785306d010f, type: 3}
+    - {fileID: 8300000, guid: 09b287617ea129e934f6501288b2a404, type: 3}
+    - {fileID: 8300000, guid: 450ae32890c0eab53265dbd514923f0e, type: 3}
+    volume: 0.85
+    pitchChange: 0.05
+  - name: AnvilHit
+    id: 14
+    clips:
+    - {fileID: 8300000, guid: 27ca8ef030467cfb4ba12ec396d69888, type: 3}
+    - {fileID: 8300000, guid: e7e5e4ea979bc124e38c6c90e337673f, type: 3}
+    - {fileID: 8300000, guid: 412ec6bf6d443224e135317bce7d29c7, type: 3}
+    - {fileID: 8300000, guid: 93c0bafdf01192d833064e8ddce5779a, type: 3}
+    volume: 0.6
+    pitchChange: 0.02
+  - name: Swing
+    id: 15
+    clips:
+    - {fileID: 8300000, guid: b20ba91b3ce1300a585593bc67f553d0, type: 3}
+    - {fileID: 8300000, guid: b4808db7b943096a5db4abb200c7a8cb, type: 3}
+    - {fileID: 8300000, guid: fa383579ec5ed645cc97d70574dbb0bc, type: 3}
+    volume: 0.35
+    pitchChange: 0.08
+  - name: PickUp
+    id: 16
+    clips:
+    - {fileID: 8300000, guid: 83d0d5f03a3cc256b5fc6ee7293369ba, type: 3}
+    - {fileID: 8300000, guid: 3f6b26c2969db0fea7d35c6ef2ee10d5, type: 3}
+    volume: 0.6
+    pitchChange: 0.06
+  - name: PutDown
+    id: 17
+    clips:
+    - {fileID: 8300000, guid: 4925e46191c7e0e00e71b75d08cb0893, type: 3}
+    - {fileID: 8300000, guid: 8a47d1b51e2c5badf4155dfa7aceed90, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Eat
+    id: 18
+    clips:
+    - {fileID: 8300000, guid: 7ead04dde94a8bd12a93e4f413c5ade6, type: 3}
+    - {fileID: 8300000, guid: c50b8a9ec9fef7f3e9cc18c1c833d57e, type: 3}
+    - {fileID: 8300000, guid: a74e79eef32d4138e0ea3838afc55a5a, type: 3}
+    volume: 0.6
+    pitchChange: 0.06
+  - name: Talk
+    id: 19
+    clips:
+    - {fileID: 8300000, guid: 7b8fbb086e7190c07bee341c56217ef1, type: 3}
+    - {fileID: 8300000, guid: b0984ad4a5182f68bdbd2f24fd042ccc, type: 3}
+    - {fileID: 8300000, guid: d19b7bff632550e352570db8ffdecf86, type: 3}
+    - {fileID: 8300000, guid: 80595d01e1121ee288441fdcbf455df6, type: 3}
+    - {fileID: 8300000, guid: 2b9a12144176cef60538ea497c4a42c0, type: 3}
+    - {fileID: 8300000, guid: 1b7722a8d65c009f548465659af007d2, type: 3}
+    volume: 0.5
+    pitchChange: 0.04
+  - name: Break
+    id: 20
+    clips:
+    - {fileID: 8300000, guid: 0039c57510fdf4fc0919b9c2a6613923, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: MorningBell
+    id: 21
+    clips:
+    - {fileID: 8300000, guid: f4ccec05eb170b6ff6638e7b9e1be905, type: 3}
+    volume: 0.6
+    pitchChange: 0
+  - name: NightHorn
+    id: 22
+    clips:
+    - {fileID: 8300000, guid: e8d643127b529973ae0d0c2cc548c27c, type: 3}
+    volume: 0.55
+    pitchChange: 0
+  - name: RaidHorn
+    id: 23
+    clips:
+    - {fileID: 8300000, guid: b8519d5f1fcc02533cef215994bb3327, type: 3}
+    volume: 0.75
+    pitchChange: 0
+  - name: Battle
+    id: 24
+    clips:
+    - {fileID: 8300000, guid: d1417682895701a0c47c52f15796378a, type: 3}
+    volume: 0.75
+    pitchChange: 0
+  - name: Victory
+    id: 25
+    clips:
+    - {fileID: 8300000, guid: 487fc60f61befa8bdc94798fcea0743f, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Defeat
+    id: 26
+    clips:
+    - {fileID: 8300000, guid: 0f29fb2dbbd2434cd0f5c0b1317525c4, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: CaravanBells
+    id: 27
+    clips:
+    - {fileID: 8300000, guid: 9d5cd0eed854d89e9e28a18a6823145e, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Wind
+    id: 28
+    clips:
+    - {fileID: 8300000, guid: f9f3d20c5913f405f1e009da8666c36b, type: 3}
+    volume: 0.35
+    pitchChange: 0
+  - name: Birds
+    id: 29
+    clips:
+    - {fileID: 8300000, guid: 238d61026f2501e0da374c7ce72cff5b, type: 3}
+    volume: 0.5
+    pitchChange: 0
+  - name: Crickets
+    id: 30
+    clips:
+    - {fileID: 8300000, guid: e38ce8c60c841f682d7a0547dac7f0d2, type: 3}
+    volume: 0.5
+    pitchChange: 0
+  - name: River
+    id: 31
+    clips:
+    - {fileID: 8300000, guid: 1f3ea49274260f5f51bfef0e16b0fffd, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Waterfall
+    id: 32
+    clips:
+    - {fileID: 8300000, guid: 2f26ed36c8db490ed44097caa479cef6, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Fire
+    id: 33
+    clips:
+    - {fileID: 8300000, guid: 09400239fd875b3c92703c9dedcec854, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Forge
+    id: 34
+    clips:
+    - {fileID: 8300000, guid: e9cf3f32b890423123ccb534c530ec0b, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Saw
+    id: 35
+    clips:
+    - {fileID: 8300000, guid: 5bb98fa5d3473b5094c21a253d3b9e86, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Crowd
+    id: 36
+    clips:
+    - {fileID: 8300000, guid: cb93966640f2a55953085627a65d7844, type: 3}
+    volume: 0.8
+    pitchChange: 0
+  - name: Sheep
+    id: 37
+    clips:
+    - {fileID: 8300000, guid: 7bc2e50bfa7d3c13101eafbc6068726f, type: 3}
+    - {fileID: 8300000, guid: 9908ed6b32e8d5870111b9b319d57bf1, type: 3}
+    - {fileID: 8300000, guid: f6d4942a26ae41de4a2d66b3f3fc1208, type: 3}
+    volume: 0.45
+    pitchChange: 0.08
+  - name: MusicMorning
+    id: 38
+    clips:
+    - {fileID: 8300000, guid: 75e0f9b460b952cb08242c23fed1c5fb, type: 3}
+    volume: 0.7
+    pitchChange: 0
+  - name: MusicDay
+    id: 39
+    clips:
+    - {fileID: 8300000, guid: c0896607a34ac6ea0f97226c5c0510fe, type: 3}
+    volume: 0.7
+    pitchChange: 0
+  - name: MusicNight
+    id: 40
+    clips:
+    - {fileID: 8300000, guid: 88476f983046b4f730de4af74240459a, type: 3}
+    volume: 0.7
+    pitchChange: 0

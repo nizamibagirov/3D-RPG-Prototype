@@ -160,6 +160,7 @@ namespace _3DRPGPrototype
             SlotView.ShowIcon(view.ghost, item, 0.85f);
             view.ghostCount.text = stack.count > 1 ? stack.count.ToString() : "";
             view.ghost.gameObject.SetActive(true);
+            GameAudio.Play(SoundId.Item);
             MoveGhost(screenPos);
         }
 
@@ -170,7 +171,10 @@ namespace _3DRPGPrototype
 
         public void EndGhost()
         {
-            if (view != null) view.ghost.gameObject.SetActive(false);
+            if (view == null) return;
+
+            if (view.ghost.gameObject.activeSelf) GameAudio.Play(SoundId.Item);
+            view.ghost.gameObject.SetActive(false);
         }
 
         // ------- Shift + Click ----------
@@ -188,6 +192,7 @@ namespace _3DRPGPrototype
             int leftover = to.Inventory.Add(item, stack.count); // unplaced remainder
             stack.count = leftover;
             from.Inventory.Set(index, stack);
+            GameAudio.Play(SoundId.Item);
         }
     }
 }

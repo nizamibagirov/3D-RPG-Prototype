@@ -61,6 +61,7 @@ namespace _3DRPGPrototype
         Action<CharacterAgent, CrisisTab, int[]> onStart;
 
         bool isOpen;
+        public bool IsOpen => isOpen;
         bool refreshing;
         int selected;
         float nextRefresh;
