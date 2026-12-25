@@ -17,6 +17,6 @@ MonoBehaviour:
   maxStack: 5
   icon: {fileID: 0}
   worldColor: {r: 0.4433962, g: 0.16941082, b: 0.16941082, a: 1}
-  worldPrefab: {fileID: 0}
+  worldPrefab: {fileID: 4911205218589311493, guid: 5c0818bbf0c88fc40999f40cec7f41e1, type: 3}
   desiredStock: 100
   countsForProsperity: 0

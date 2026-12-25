@@ -36,7 +36,12 @@ namespace _3DRPGPrototype
         public float hideCloserThan = 0f;
 
         const string LabelObjectName = "BuildingLabel_Text";
+        const string OutlineKeyword = "OUTLINE_ON";
+        static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
+        static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
+
         TextMeshPro labelMesh;
+        Material labelMaterial;     // this label's own copy of the font material, never saved into the scene
 
         void OnEnable()
         {
@@ -46,6 +51,14 @@ namespace _3DRPGPrototype
         void OnValidate()
         {
             if (labelMesh != null) ApplySettings();
+        }
+
+        void OnDestroy()
+        {
+            if (labelMaterial == null) return;
+
+            if (Application.isPlaying) Destroy(labelMaterial);
+            else DestroyImmediate(labelMaterial);
         }
 
         /// <summary>
@@ -79,11 +92,41 @@ namespace _3DRPGPrototype
             labelMesh.fontStyle = FontStyles.Bold;
             labelMesh.alignment = TextAlignmentOptions.Center;
             labelMesh.rectTransform.sizeDelta = new Vector2(60f, 10f);
-            if (labelMesh.fontSharedMaterial != null)
+            ApplyOutline();
+        }
+
+        /// <summary>
+        /// Sets the outline on this label's own material.
+        /// TextMeshPro's outlineWidth and outlineColor setters are not used here, because they call
+        /// renderer.material, which leaks a new material into the scene in edit mode.
+        /// </summary>
+        void ApplyOutline()
+        {
+            if (labelMesh.font == null || labelMesh.font.material == null) return;
+
+            Material source = labelMesh.font.material;
+
+            if (labelMaterial == null)
             {
-                labelMesh.outlineWidth = outlineWidth;
-                labelMesh.outlineColor = outlineColor;
+                labelMaterial = new Material(source)
+                {
+                    name = "BuildingLabel Material",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
             }
+            else
+            {
+                labelMaterial.CopyPropertiesFromMaterial(source);
+            }
+
+            labelMaterial.SetFloat(OutlineWidthId, outlineWidth);
+            labelMaterial.SetColor(OutlineColorId, outlineColor);
+
+            if (outlineWidth > 0f) labelMaterial.EnableKeyword(OutlineKeyword);
+            else labelMaterial.DisableKeyword(OutlineKeyword);
+
+            labelMesh.fontSharedMaterial = labelMaterial;
+            labelMesh.UpdateMeshPadding();
         }
 
         /// <summary>
