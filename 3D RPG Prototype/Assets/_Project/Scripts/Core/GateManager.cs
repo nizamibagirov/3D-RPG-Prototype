@@ -18,10 +18,12 @@ namespace _3DRPGPrototype
         {
             Instance = this;
             game = GetComponent<GameManager>();
+            GameEvents.OnDayChanged += OnDayChanged;
         }
 
         void OnDestroy()
         {
+            GameEvents.OnDayChanged -= OnDayChanged;
             if (Instance == this) Instance = null;
         }
 
@@ -62,7 +64,7 @@ namespace _3DRPGPrototype
 
         public float DefensePoints(GateState gate)
         {
-            float sum = 0f;
+            float sum = WallPoints;         // the walls protect every gate
             foreach (DeployedItem d in gate.deployed)
             {
                 DefenseItem def = FindDefense(d.itemId);
@@ -70,6 +72,9 @@ namespace _3DRPGPrototype
             }
             return sum;
         }
+
+        /// <summary>Defense points of the walls (the same for every gate).</summary>
+        public float WallPoints => WarRules.WallPoints(Cfg, State);
 
         /// <summary>Enemy power reduction (0..max) for a number of defense points. Saturating curve.</summary>
         public float ReductionFor(float points)
@@ -94,7 +99,27 @@ namespace _3DRPGPrototype
             gate.deployed.Add(new DeployedItem { itemId = item.id, count = amount });
         }
 
-        /// <summary>After a raid at the gate the deployed items wear out.</summary>
+        /// <summary>The deployed items wear out a little every day, so the gates always need new supplies.</summary>
+        void OnDayChanged(int day)
+        {
+            if (Cfg.dailyDefenseWear <= 0f) return;
+
+            foreach (GateState gate in State.gates)
+            {
+                if (gate.deployed.Count == 0) continue;
+
+                for (int i = gate.deployed.Count - 1; i >= 0; i--)
+                {
+                    gate.deployed[i].count *= 1f - Cfg.dailyDefenseWear;
+                    if (gate.deployed[i].count < 0.05f) gate.deployed.RemoveAt(i);
+                }
+
+                float points = DefensePoints(gate);
+                GameMessages.Show($"{gate.name}: the defense wore down to {points:0} points (enemy -{ReductionFor(points):P0})");
+            }
+        }
+
+        /// <summary>After a raid at the gate the deployed items wear out much more.</summary>
         public void WearAfterRaid(GateState gate)
         {
             for (int i = gate.deployed.Count - 1; i >= 0; i--)

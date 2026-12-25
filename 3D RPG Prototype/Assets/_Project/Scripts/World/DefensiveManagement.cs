@@ -7,6 +7,7 @@ namespace _3DRPGPrototype
     public class DefensiveManagement : CrisisStation
     {
         [SerializeField, Min(1f)] float orderSeconds = 3f;
+        [SerializeField, Min(1f)] float upgradeSeconds = 12f;
 
         GateManager Manager => GateManager.Instance;
 
@@ -27,6 +28,11 @@ namespace _3DRPGPrototype
         {
             string text = $"Soldiers <b>{State.population.soldiers}</b>    At the gates <b>{State.TotalGarrison}</b>    " +
                           $"Free <b>{State.FreeSoldiers}</b>";
+
+            int days = WarRules.DaysToBigRaid(Cfg, State);
+            text += $"\nIf raiders come tonight: about <b>{WarRules.ExpectedRaiders(Cfg, State):0}</b>, " +
+                    $"power x{WarRules.RaiderPower(Cfg, State):0.00}" +
+                    (days == 0 ? "    <color=#ff6666><b>BIG RAID TONIGHT</b></color>" : days > 0 ? $"    Big raid in <b>{days}</b> day(s)" : "");
 
             foreach (GateState gate in State.gates)
             {
@@ -95,7 +101,55 @@ namespace _3DRPGPrototype
                 GameMessages.Show($"Garrisons updated. Free soldiers: {State.FreeSoldiers}", MessageKind.Success);
             };
 
-            return new List<CrisisTab> { tab };
+            return new List<CrisisTab> { tab, BuildWallsTab() };
+        }
+
+        // ---------- The walls ----------
+
+        CrisisTab BuildWallsTab()
+        {
+            return new CrisisTab
+            {
+                title = "Strengthen walls",
+                intro = $"Stronger walls give {Cfg.wallPointsPerLevel:0} defense points per level to EVERY gate, and they never wear out. " +
+                        "The materials come from the storage.",
+                kind = JobKind.Repair,
+                seconds = upgradeSeconds,
+
+                preview = values =>
+                {
+                    if (State.wallLevel >= Cfg.maxUpgradeLevel) return "The walls are at the highest level.";
+                    return $"Level {State.wallLevel} -> <b>{State.wallLevel + 1}</b> of {Cfg.maxUpgradeLevel}\n" +
+                           $"Cost: {WarRules.CostText(State, WallCost)}";
+                },
+
+                blockedReason = values =>
+                {
+                    if (State.wallLevel >= Cfg.maxUpgradeLevel) return "The walls are at the highest level.";
+                    if (WallCost.Count == 0) return "Wall Upgrade Cost is not set in the config.";
+                    return WarRules.CanPay(State, WallCost) ? null : "Not enough materials in the storage.";
+                },
+
+                execute = (a, values) => StrengthenWalls()
+            };
+        }
+
+        List<ItemAmount> WallCost => WarRules.UpgradeCost(Cfg.wallUpgradeCost, State.wallLevel);
+
+        void StrengthenWalls()
+        {
+            List<ItemAmount> cost = WallCost;
+            if (State.wallLevel >= Cfg.maxUpgradeLevel || cost.Count == 0) return;
+
+            if (!WarRules.TryPay(State, cost))
+            {
+                GameMessages.Show("The storage does not have the materials for the walls.", MessageKind.Warning);
+                return;
+            }
+
+            State.wallLevel++;
+            GameMessages.Show($"Walls level {State.wallLevel}: every gate has {Manager.WallPoints:0} defense points from the walls",
+                              MessageKind.Success);
         }
 
         public override string GetHoverText(CharacterAgent viewer)

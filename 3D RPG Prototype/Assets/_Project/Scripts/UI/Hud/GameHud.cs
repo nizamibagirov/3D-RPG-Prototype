@@ -251,6 +251,15 @@ namespace _3DRPGPrototype
             for (int i = used; i < taskRows.Count; i++) UIHelper.SetActive(taskRows[i].gameObject, false);
         }
 
+        /// <summary>The title of the raid line also warns about the next big raid.</summary>
+        string RaidTitle(GameState s)
+        {
+            int days = WarRules.DaysToBigRaid(game.Config, s);
+            if (days == 0) return "BIG RAID tonight";
+            if (days == 1) return "Raid (BIG tomorrow)";
+            return "Raid chance tonight";
+        }
+
         void ShowVillage()
         {
             GameState s = game.State;
@@ -261,9 +270,9 @@ namespace _3DRPGPrototype
             SetFill(unrestFill, s.unrest / 100f);
 
             bool raid = s.raidEnemies > 0;
-            UIHelper.SetText(raidTitle, raid ? "RAID! Enemies / soldiers" : "Raid chance tonight");
+            UIHelper.SetText(raidTitle, raid ? "RAID! Enemies / soldiers" : RaidTitle(s));
             UIHelper.SetText(raidLabel, raid ? s.raidEnemies + " / " + s.population.soldiers : Mathf.RoundToInt(s.tonightRaidChance * 100f) + "%");
-            raidTitle.color = raid ? Bad : Ink;
+            raidTitle.color = raid || WarRules.BigRaidTonight(game.Config, s) ? Bad : Ink;
             raidLabel.color = raid || s.tonightRaidChance >= 0.3f ? Bad : Ink;
 
             UIHelper.SetText(soldiersLabel, s.TotalGarrison + " / " + s.FreeSoldiers);

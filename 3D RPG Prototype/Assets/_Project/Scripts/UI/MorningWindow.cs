@@ -193,7 +193,7 @@ namespace _3DRPGPrototype
             UIHelper.SetText(view.unrest, crowd > 0 ? $"{s.unrest:0} / 100, crowd {crowd}" : $"{s.unrest:0} / 100");
             view.unrest.color = crowd > 0 ? Bad : Ink;
 
-            UIHelper.SetText(view.raidChance, Mathf.RoundToInt(s.tonightRaidChance * 100f) + "%");
+            UIHelper.SetText(view.raidChance, RaidText(s));
             view.raidChance.color = s.tonightRaidChance >= 0.3f ? Bad : Ink;
 
             UIHelper.SetText(view.soldiers, s.TotalGarrison + " / " + s.FreeSoldiers);
@@ -219,9 +219,20 @@ namespace _3DRPGPrototype
                 view.bridge.color = s.bridge.built ? Good : Ink;
             }
 
-            bool enemyKnown = s.bridge.built && WarManager.Instance != null;
+            bool enemyKnown = WarManager.Instance != null;       // the scouts watch the enemy from the first day
             UIHelper.SetActive(view.enemyRow, enemyKnown);
-            if (enemyKnown) UIHelper.SetText(view.enemy, "about " + WarManager.Instance.EnemyDefenders);
+            if (enemyKnown) UIHelper.SetText(view.enemy, $"{WarManager.Instance.EnemyDefenders}, level {WarManager.Instance.EnemyLevel}");
+        }
+
+        /// <summary>"35%, ~20 raiders" or "BIG RAID, ~60 raiders".</summary>
+        string RaidText(GameState s)
+        {
+            if (s.tonightRaidChance <= 0f) return "0%";
+
+            string chance = WarRules.BigRaidTonight(game.Config, s)
+                ? "BIG RAID"
+                : Mathf.RoundToInt(s.tonightRaidChance * 100f) + "%";
+            return $"{chance}, ~{WarRules.ExpectedRaiders(game.Config, s):0} men";
         }
 
         void ShowTasks()

@@ -13,22 +13,27 @@ MonoBehaviour:
   m_Name: Config_Dev
   m_EditorClassIdentifier: Assembly-CSharp::_3DRPGPrototype.BalanceConfig
   dayDuration: 300
-  nightDuration: 150
   startCivilians: 200
   startSoldiers: 50
-  baseRaidChance: 0.2
-  maxRaidChance: 0.8
-  raidBaseEnemies: 15
-  raidEnemiesPerDay: 2
+  baseRaidChance: 0.35
+  maxRaidChance: 0.9
+  raidBaseEnemies: 12
+  raidEnemiesPerDay: 1.5
   raidEnemyVariance: 0.25
-  raidArrivalSeconds: 20
+  raidEnemiesGrowth: 0.05
+  firstRaidDay: 2
+  bigRaidEveryDays: 5
+  bigRaidMultiplier: 1.5
+  calmDaysAfterBigRaid: 2
+  calmRaidChance: 0.35
   killRate: 0.12
   soldierPower: 1
   enemyPower: 1
   battleRandomness: 0.3
-  lootFraction: 0.4
-  raidCivilianLossFraction: 0.05
-  maxBuildingsDamaged: 3
+  woundedShare: 0.6
+  lootFraction: 0.25
+  raidCivilianLossFraction: 0.03
+  maxBuildingsDamaged: 2
   startProsperity: 80
   prosperityComfort: 80
   maxShortagePenalty: 8
@@ -43,10 +48,18 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
     amount: 500
   - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
-    amount: 1000
+    amount: 500
+  - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    amount: 60
+  - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+    amount: 80
+  - item: {fileID: 11400000, guid: 3d61a24d0f4738247bfd18f9e28e3d9e, type: 2}
+    amount: 40
+  - item: {fileID: 11400000, guid: 5921556ca504d6743bbaf6f211a4427a, type: 2}
+    amount: 5
   dailyWorkloadFraction: 0.65
   workPointsPerCharacter: 10
-  dailyWearChance: 0
+  dailyWearChance: 0.03
   foodItem: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
   foodPerPersonPerDay: 1
   production:
@@ -55,11 +68,11 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
     perCivilianPerDay: 0.2
   - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
-    perCivilianPerDay: 0.08
+    perCivilianPerDay: 0.3
   - item: {fileID: 11400000, guid: 3d61a24d0f4738247bfd18f9e28e3d9e, type: 2}
     perCivilianPerDay: 0.1
   - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
-    perCivilianPerDay: 0.1
+    perCivilianPerDay: 0.2
   maxStarvationPenalty: 15
   maxHomelessPenalty: 6
   startUnrest: 10
@@ -81,21 +94,44 @@ MonoBehaviour:
   deserterCaptureShare: 0.5
   goldItem: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
   soldierWagePerDay: 1
-  dischargeWageDays: 3
+  dischargeWageDays: 1
   unpaidDesertionShare: 0.5
+  soldierFoodPerDay: 1.25
+  soldierEquipment:
+  - {fileID: 11400000, guid: c0524f80d08591c4aaabc653ce78fb1e, type: 2}
+  - {fileID: 11400000, guid: c3cbf83fef167564eb9a90b39276e8c3, type: 2}
+  equipmentReturnShare: 0.8
   defenseItems:
   - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
-    defensePoints: 2
-    wearPerRaid: 0.25
-  - item: {fileID: 11400000, guid: d09abb16c4f0bc94283c13edee403e66, type: 2}
+    defensePoints: 3
+    wearPerRaid: 0.35
+  - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
     defensePoints: 1
-    wearPerRaid: 0.5
+    wearPerRaid: 0.6
   - item: {fileID: 11400000, guid: ca59f78c68750a746b1af19fde253a6d, type: 2}
-    defensePoints: 25
-    wearPerRaid: 0.1
+    defensePoints: 22
+    wearPerRaid: 0.2
   defenseHalfPoints: 60
-  maxEnemyPowerReduction: 0.6
+  maxEnemyPowerReduction: 0.75
   raidGateSplitSpread: 0.25
+  dailyDefenseWear: 0.15
+  maxUpgradeLevel: 5
+  weaponPowerPerLevel: 0.2
+  weaponUpgradeCost:
+  - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+    amount: 80
+  - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+    amount: 15
+  - item: {fileID: 11400000, guid: 5921556ca504d6743bbaf6f211a4427a, type: 2}
+    amount: 3
+  wallPointsPerLevel: 20
+  wallUpgradeCost:
+  - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+    amount: 40
+  - item: {fileID: 11400000, guid: 3d61a24d0f4738247bfd18f9e28e3d9e, type: 2}
+    amount: 25
+  - item: {fileID: 11400000, guid: 5921556ca504d6743bbaf6f211a4427a, type: 2}
+    amount: 3
   assaultItems:
   - item: {fileID: 11400000, guid: ca59f78c68750a746b1af19fde253a6d, type: 2}
     powerPoints: 25
@@ -106,9 +142,14 @@ MonoBehaviour:
   assaultHalfPoints: 80
   maxAssaultPowerBonus: 0.6
   assaultCommanderBonus: 0.2
-  enemyBaseDefenders: 150
+  enemyBaseDefenders: 120
   enemyDefendersPerDay: 2
   enemyVillagePower: 1.2
+  enemyDefendersGrowth: 0.03
+  enemyLevelEveryDays: 5
+  enemyPowerPerLevel: 0.12
+  raidKillsWeakenVillage: 0.3
+  weakVillageRaidCut: 0.4
   defeatPopulation: 40
   defeatRaidsLost: 5
   hungerPerDay: 20

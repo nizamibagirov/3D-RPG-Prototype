@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _3DRPGPrototype
 {
-    /// <summary>One of the two gates. Right click: bring iron, food or cannons and deploy them to strengthen the defense.</summary>
+    /// <summary>One of the two gates. Right click: bring iron, wood or cannons and deploy them to strengthen the defense.</summary>
     public class Gate : CrisisStation
     {
         [SerializeField] string gateId = "gate_a";          // must be unique: gate_a / gate_b
@@ -47,7 +47,7 @@ namespace _3DRPGPrototype
 
             return $"Garrison <b>{Data.garrison}</b> soldiers    Defense <b>{points:0}</b> points " +
                    $"(enemy power -<b>{Manager.ReductionFor(points):P0}</b>)\n" +
-                   $"Deployed: {Manager.DeployedText(Data)}";
+                   $"Deployed: {Manager.DeployedText(Data)}    Walls: {Manager.WallPoints:0} points";
         }
 
         protected override List<CrisisTab> BuildTabs(CharacterAgent agent)
@@ -62,7 +62,7 @@ namespace _3DRPGPrototype
             {
                 title = "Deploy defense",
                 intro = "Deploy what the character carries. Deployed items make the attackers weaker, " +
-                        "but they wear out after every raid at this gate.",
+                        $"but they lose {Cfg.dailyDefenseWear:P0} every day and much more after a raid at this gate.",
                 kind = JobKind.Carry,
                 seconds = deploySeconds
             };

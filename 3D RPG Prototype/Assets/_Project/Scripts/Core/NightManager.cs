@@ -93,7 +93,7 @@ namespace _3DRPGPrototype
 
         int RollEnemyCount()
         {
-            float baseCount = Cfg.raidBaseEnemies + Cfg.raidEnemiesPerDay * (State.day - 1);
+            float baseCount = WarRules.ExpectedRaiders(Cfg, State);
             float luck = 1f + Random.Range(-Cfg.raidEnemyVariance, Cfg.raidEnemyVariance);
             return Mathf.Max(1, Mathf.RoundToInt(baseCount * luck));
         }
@@ -176,7 +176,7 @@ namespace _3DRPGPrototype
             GateManager gates = GateManager.Instance;
 
             // without a commander the soldiers fight worse
-            float soldierPower = Cfg.soldierPower;
+            float soldierPower = WarRules.SoldierPower(Cfg, State);
             if (commander == null) soldierPower *= Cfg.noCommanderPowerMultiplier;
 
             GameMessages.Show($"Raiders attack the gates: {enemies} enemies!", MessageKind.Warning);
@@ -225,7 +225,7 @@ namespace _3DRPGPrototype
                 {
                     BattleResult r = CombatResolver.Fight(
                         atk, gate.garrison,
-                        Cfg.enemyPower * (1f - reduction), soldierPower,
+                        WarRules.RaiderPower(Cfg, State) * (1f - reduction), soldierPower,
                         Cfg.killRate, Cfg.battleRandomness);
 
                     gate.garrison = r.defendersLeft;
@@ -234,6 +234,9 @@ namespace _3DRPGPrototype
 
                     report.soldiersLost += r.DefenderLosses;
                     report.raidersKilled += r.AttackerLosses;
+
+                    // the raiders who died here are missing in the enemy village
+                    State.enemyVillageLosses += Mathf.RoundToInt(r.AttackerLosses * Cfg.raidKillsWeakenVillage);
 
                     breached = !r.DefendersWon;
                     share = r.AttackerSurvivorShare;
@@ -245,8 +248,20 @@ namespace _3DRPGPrototype
                         GameMessages.Show($"{gate.name} fell! All {r.DefenderLosses} defenders died, {r.attackersLeft} raiders broke in",
                                           MessageKind.Warning);
                     else
+                    {
+                        // the gate held: a part of the fallen soldiers is only wounded
+                        int wounded = Mathf.RoundToInt(r.DefenderLosses * Cfg.woundedShare);
+                        State.population.conscripts += wounded;
+                        State.soldiersLost -= wounded;
+                        report.soldiersLost -= wounded;
+
                         GameMessages.Show($"{gate.name} held: lost {r.DefenderLosses} soldiers, killed {r.AttackerLosses} raiders",
                                           MessageKind.Success);
+
+                        if (wounded > 0)
+                            GameMessages.Show($"{wounded} of them are only wounded: they are conscripts now and need new equipment",
+                                              MessageKind.Info);
+                    }
                 }
 
                 gates.WearAfterRaid(gate);

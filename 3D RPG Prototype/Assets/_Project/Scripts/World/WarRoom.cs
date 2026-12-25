@@ -12,7 +12,7 @@ namespace _3DRPGPrototype
         [SerializeField, Min(1f)] float assaultSeconds = 15f;
 
         // the forecast runs 200 simulations: remember it until a number changes
-        int cacheSent = -1, cacheDefenders = -1, cachePower = -1;
+        int cacheSent = -1, cacheDefenders = -1, cachePower = -1, cacheEnemy = -1;
         Forecast cacheValue;
 
         WarManager War => WarManager.Instance;
@@ -33,7 +33,7 @@ namespace _3DRPGPrototype
 
         protected override string WindowHeader()
         {
-            return $"Enemy defenders (scouts): <b>{War.EnemyDefenders}</b>    " +
+            return $"Enemy defenders (scouts): <b>{War.EnemyDefenders}</b>, level <b>{War.EnemyLevel}</b> (power x{War.EnemyPower:0.00})\n" +
                    $"Free soldiers <b>{State.FreeSoldiers}</b> (at the gates {State.TotalGarrison})";
         }
 
@@ -92,25 +92,27 @@ namespace _3DRPGPrototype
             bool fit = War.CommanderFit(agent);
             float points = Points(items, values);
             float multiplier = War.ForceMultiplier(points, fit);
-            float power = Cfg.soldierPower * multiplier;
+            float power = WarRules.SoldierPower(Cfg, State) * multiplier;
 
             string commander = fit
                 ? $"<color=#88ff88>{agent.DisplayName} leads the army (+{Cfg.assaultCommanderBonus:P0}, " +
                   $"-{Cfg.commanderStaminaCost:0} stamina)</color>"
                 : $"<color=#ffcc66>{agent.DisplayName} is not fit to command: no commander bonus</color>";
 
-            string text = $"Soldiers sent: <b>{sent}</b>    Army power: <b>x{multiplier:0.00}</b> " +
-                          $"(supplies +{War.SupplyBonus(points):P0})\n{commander}";
+            string text = $"Soldiers sent: <b>{sent}</b>    Army power: <b>x{power:0.00}</b> " +
+                          $"(weapons level {State.weaponLevel}, supplies +{War.SupplyBonus(points):P0})\n{commander}";
 
             if (sent <= 0 || defenders <= 0) return text;
 
             int powerKey = Mathf.RoundToInt(power * 100f);
-            if (sent != cacheSent || defenders != cacheDefenders || powerKey != cachePower)
+            int enemyKey = Mathf.RoundToInt(War.EnemyPower * 100f);
+            if (enemyKey != cacheEnemy || sent != cacheSent || defenders != cacheDefenders || powerKey != cachePower)
             {
-                cacheValue = BattleForecast.Estimate(sent, defenders, power, Cfg.enemyVillagePower, Cfg.killRate, Cfg.battleRandomness);
+                cacheValue = BattleForecast.Estimate(sent, defenders, power, War.EnemyPower, Cfg.killRate, Cfg.battleRandomness);
                 cacheSent = sent;
                 cacheDefenders = defenders;
                 cachePower = powerKey;
+                cacheEnemy = enemyKey;
             }
 
             Forecast f = cacheValue;
@@ -149,7 +151,7 @@ namespace _3DRPGPrototype
             if (!State.bridge.built)
                 return $"<b>{displayName}</b>\n<color=#ff6666>The bridge is not rebuilt yet</color>";
 
-            return $"<b>{displayName}</b>\nEnemy defenders: {War.EnemyDefenders}\nFree soldiers: {State.FreeSoldiers}" +
+            return $"<b>{displayName}</b>\nEnemy defenders: {War.EnemyDefenders} (level {War.EnemyLevel})\nFree soldiers: {State.FreeSoldiers}" +
                    "\nRight-click to plan the final assault";
         }
     }

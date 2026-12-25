@@ -42,6 +42,9 @@ namespace _3DRPGPrototype
         void OnPhaseChanged(Phase phase)
         {
             if (phase == Phase.Evening) EvaluateEvening();
+
+            // the morning already shows what tonight looks like (the evening makes it final)
+            if (phase == Phase.Morning) State.tonightRaidChance = WarRules.RaidChance(Cfg, State);
         }
 
         // ---------- Evening settlement ----------
@@ -67,7 +70,7 @@ namespace _3DRPGPrototype
             float taskChange = allDone ? Cfg.taskDoneBonus : -Cfg.taskFailPenalty;
 
             Change(taskChange - shortagePenalty - homelessPenalty);
-            State.tonightRaidChance = RaidChanceFor(State.prosperity);
+            State.tonightRaidChance = WarRules.RaidChance(Cfg, State);
 
             Debug.Log($"[Prosperity] Evening: tasks {(allDone ? "done" : "FAILED")} ({taskChange:+0.#;-0.#}), " +
                       $"shortage -{shortagePenalty:0.#}, homeless -{homelessPenalty:0.#} -> prosperity {State.prosperity:0.#}, " +
@@ -101,13 +104,6 @@ namespace _3DRPGPrototype
             }
 
             return count > 0 ? sum / count : 0f;
-        }
-
-        /// <summary>Base chance while comfortable, rising linearly to the max as prosperity falls to 0.</summary>
-        float RaidChanceFor(float prosperity)
-        {
-            float t = Mathf.Clamp01((Cfg.prosperityComfort - prosperity) / Cfg.prosperityComfort);
-            return Mathf.Lerp(Cfg.baseRaidChance, Cfg.maxRaidChance, t);
         }
 
         // ---------- Public API ----------

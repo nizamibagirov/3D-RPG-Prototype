@@ -7,6 +7,7 @@ namespace _3DRPGPrototype
     public class MilitaryManagement : CrisisStation
     {
         [SerializeField, Min(1f)] float dischargeSeconds = 5f;
+        [SerializeField, Min(1f)] float upgradeSeconds = 12f;
 
         MilitaryManager military;
 
@@ -32,10 +33,13 @@ namespace _3DRPGPrototype
 
         protected override string WindowHeader()
         {
+            string power = $"\nWeapons level <b>{State.weaponLevel}</b> of {Cfg.maxUpgradeLevel}    " +
+                           $"Soldiers' power <b>x{WarRules.SoldierPower(Cfg, State):0.00}</b>";
+
             int days = Military.DailyWage > 0 ? Military.Gold / Military.DailyWage : 0;
 
             return $"Soldiers <b>{State.population.soldiers}</b>    Wages <b>{Military.DailyWage}</b> gold/day    " +
-                   $"Gold in storage <b>{Military.Gold}</b> ({days} day(s) of wages)";
+                   $"Gold in storage <b>{Military.Gold}</b> ({days} day(s) of wages){power}";
         }
 
         protected override List<CrisisTab> BuildTabs(CharacterAgent agent)
@@ -66,7 +70,8 @@ namespace _3DRPGPrototype
 
                 return $"Cost: <color={goldColor}><b>{cost}</b> gold</color>   (storage: {gold} -> {gold - cost})\n" +
                        $"Daily wages: {Military.DailyWage} -> <b>{Military.DailyWage - wageSaved}</b> gold\n" +
-                       $"Villagers: {State.population.civilians} -> <b>{State.population.civilians + count}</b>";
+                       $"Villagers: {State.population.civilians} -> <b>{State.population.civilians + count}</b>\n" +
+                       $"Equipment back to the storage: <b>{Military.EquipmentReturned(count)}</b> sets";
             };
 
             tab.blockedReason = values =>
@@ -81,7 +86,35 @@ namespace _3DRPGPrototype
 
             tab.execute = (a, values) => Military.TryDischarge(values[0]);
 
-            return new List<CrisisTab> { tab };
+            return new List<CrisisTab> { tab, BuildWeaponsTab() };
+        }
+
+        CrisisTab BuildWeaponsTab()
+        {
+            return new CrisisTab
+            {
+                title = "Upgrade weapons",
+                intro = $"Better weapons for the whole army: +{Cfg.weaponPowerPerLevel:P0} power per level, at the gates and in the final " +
+                        "assault. The enemy village gets stronger too. The materials come from the storage.",
+                kind = JobKind.Craft,
+                seconds = upgradeSeconds,
+
+                preview = values =>
+                {
+                    if (Military.WeaponsMaxed) return "The weapons are at the highest level.";
+                    return $"Level {State.weaponLevel} -> <b>{State.weaponLevel + 1}</b>\n" +
+                           $"Cost: {WarRules.CostText(State, Military.WeaponCost)}";
+                },
+
+                blockedReason = values =>
+                {
+                    if (Military.WeaponsMaxed) return "The weapons are at the highest level.";
+                    if (Military.WeaponCost.Count == 0) return "Weapon Upgrade Cost is not set in the config.";
+                    return WarRules.CanPay(State, Military.WeaponCost) ? null : "Not enough materials in the storage.";
+                },
+
+                execute = (a, values) => Military.UpgradeWeapons()
+            };
         }
 
         public override string GetHoverText(CharacterAgent viewer)

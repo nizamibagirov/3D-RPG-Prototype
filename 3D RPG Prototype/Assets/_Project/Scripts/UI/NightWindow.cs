@@ -152,6 +152,9 @@ namespace _3DRPGPrototype
 
             // raid chance and the gates
             text.Clear();
+            if (WarRules.BigRaidTonight(cfg, state))
+                text.AppendLine($"<color=#ff6666><b>BIG RAID TONIGHT: about {WarRules.ExpectedRaiders(cfg, state):0} raiders</b></color>");
+
             text.AppendLine($"Raid chance tonight: <b>{state.tonightRaidChance:P0}</b>    " +
                             $"Soldiers at the gates: <b>{state.TotalGarrison}</b>");
 

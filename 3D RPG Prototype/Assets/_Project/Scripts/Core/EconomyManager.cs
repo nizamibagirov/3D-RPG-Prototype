@@ -20,7 +20,9 @@ namespace _3DRPGPrototype
         public float ProductionMultiplier => prosperity != null ? prosperity.ProductionMultiplier : 1f;
 
         /// <summary>How much food the whole population eats in one day.</summary>
-        public int DailyFoodNeed => Mathf.CeilToInt(State.population.Total * Cfg.foodPerPersonPerDay);
+        public int DailyFoodNeed => Mathf.CeilToInt(
+            (State.population.civilians + State.population.conscripts) * Cfg.foodPerPersonPerDay +
+            State.population.soldiers * Cfg.soldierFoodPerDay);
 
         private void Start()
         {

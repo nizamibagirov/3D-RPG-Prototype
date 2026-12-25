@@ -86,6 +86,36 @@ namespace _3DRPGPrototype
             GameMessages.Show($"Not enough gold for wages! {unpaid} soldiers unpaid, {deserting} deserted", MessageKind.Warning);
         }
 
+        /// <summary>How many sets of equipment return to the storage when this many soldiers are discharged.</summary>
+        public int EquipmentReturned(int count)
+        {
+            if (!Ready || Cfg.soldierEquipment == null || Cfg.soldierEquipment.Length == 0) return 0;
+            return Mathf.FloorToInt(count * Cfg.equipmentReturnShare);
+        }
+
+        // ---------- Weapon upgrades ----------
+
+        public bool WeaponsMaxed => State.weaponLevel >= Cfg.maxUpgradeLevel;
+
+        public System.Collections.Generic.List<ItemAmount> WeaponCost =>
+            WarRules.UpgradeCost(Cfg.weaponUpgradeCost, State.weaponLevel);
+
+        public void UpgradeWeapons()
+        {
+            var cost = WeaponCost;
+            if (WeaponsMaxed || cost.Count == 0) return;
+
+            if (!WarRules.TryPay(State, cost))
+            {
+                GameMessages.Show("The storage does not have the materials for the weapons.", MessageKind.Warning);
+                return;
+            }
+
+            State.weaponLevel++;
+            GameMessages.Show($"Weapons level {State.weaponLevel}: the soldiers' power is now " +
+                              $"x{WarRules.SoldierPower(Cfg, State):0.00}", MessageKind.Success);
+        }
+
         /// <summary>Discharges soldiers into the villagers. Costs gold. Returns false when it was not possible.</summary>
         public bool TryDischarge(int count)
         {
@@ -103,7 +133,15 @@ namespace _3DRPGPrototype
             State.population.soldiers -= count;
             State.population.civilians += count;
 
-            Debug.Log($"[Military] Discharged {count} soldiers for {cost} gold");
+            // a part of the swords and armors comes back
+            int returned = EquipmentReturned(count);
+            if (returned > 0)
+            {
+                foreach (ItemData item in Cfg.soldierEquipment)
+                    if (item != null) State.storage.Add(item, returned);
+            }
+
+            Debug.Log($"[Military] Discharged {count} soldiers for {cost} gold, {returned} sets of equipment returned");
             GameMessages.Show($"{count} soldiers were discharged and joined the villagers (paid {cost} gold)", MessageKind.Success);
             return true;
         }

@@ -20,20 +20,46 @@ namespace _3DRPGPrototype
         {
             get
             {
-                float growth = Cfg.enemyDefendersPerDay * (State.day - 1);
-                return Mathf.Max(0, Cfg.enemyBaseDefenders + Mathf.RoundToInt(growth) - State.enemyVillageLosses);
+                return WarRules.EnemyDefenders(Cfg, State);
             }
         }
+
+        /// <summary>The level of the enemy village (every level makes its soldiers stronger).</summary>
+        public int EnemyLevel => WarRules.EnemyLevel(Cfg, State);
+
+        /// <summary>Power of one defender of the enemy village today.</summary>
+        public float EnemyPower => WarRules.EnemyVillagePower(Cfg, State);
 
         void Awake()
         {
             Instance = this;
             game = GetComponent<GameManager>();
+            GameEvents.OnPhaseChanged += OnPhaseChanged;
         }
 
         void OnDestroy()
         {
+            GameEvents.OnPhaseChanged -= OnPhaseChanged;
             if (Instance == this) Instance = null;
+        }
+
+        // ---------- The news of the scouts ----------
+
+        /// <summary>When the day starts the player hears what the enemy is doing, so the army can be planned in time.</summary>
+        void OnPhaseChanged(Phase phase)
+        {
+            if (phase != Phase.Day || State == null || State.result != GameResult.None) return;
+
+            if (Cfg.enemyLevelEveryDays > 0 && State.day > 1 && (State.day - 1) % Cfg.enemyLevelEveryDays == 0)
+                GameMessages.Show($"The enemy village grew to level {EnemyLevel}: its soldiers are stronger now", MessageKind.Warning);
+
+            int days = WarRules.DaysToBigRaid(Cfg, State);
+            int raiders = Mathf.RoundToInt(WarRules.ExpectedRaiders(Cfg, State));
+
+            if (days == 0)
+                GameMessages.Show($"Scouts: a BIG RAID comes tonight, about {raiders} raiders! Man and strengthen both gates", MessageKind.Warning);
+            else if (days == 1)
+                GameMessages.Show("Scouts: the enemy gathers for a big raid tomorrow night", MessageKind.Warning);
         }
 
         // ---------- Power ----------
@@ -74,13 +100,13 @@ namespace _3DRPGPrototype
             bool fit = CommanderFit(leader);
             if (fit) VitalsManager.Instance.PayCommand(leader);
 
-            float power = Cfg.soldierPower * ForceMultiplier(supplyPoints, fit);
+            float power = WarRules.SoldierPower(Cfg, State) * ForceMultiplier(supplyPoints, fit);
             int defenders = EnemyDefenders;
 
             State.assaultsLaunched++;
 
             Debug.Log($"[War] Assault: {sent} soldiers (power {power:0.##}, supplies {supplyPoints:0}, commander {(fit ? "yes" : "no")}) " +
-                      $"vs {defenders} defenders (power {Cfg.enemyVillagePower:0.##})");
+                      $"vs {defenders} defenders (power {EnemyPower:0.##})");
 
             if (defenders <= 0)
             {
@@ -88,7 +114,7 @@ namespace _3DRPGPrototype
                 return;
             }
 
-            BattleResult r = CombatResolver.Fight(sent, defenders, power, Cfg.enemyVillagePower,
+            BattleResult r = CombatResolver.Fight(sent, defenders, power, EnemyPower,
                                                   Cfg.killRate, Cfg.battleRandomness);
 
             State.population.soldiers = Mathf.Max(0, State.population.soldiers - r.AttackerLosses);

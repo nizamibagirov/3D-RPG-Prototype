@@ -122,6 +122,10 @@ namespace _3DRPGPrototype
         public int enemyVillageLosses;      // enemy defenders killed in the earlier assaults
         public int assaultsLaunched;
 
+        // the upgrades of the village
+        public int weaponLevel;             // stronger soldiers
+        public int wallLevel;               // stronger gates
+
         /// <summary>How much was traded today under this key.</summary>
         public int TradedToday(string key)
         {

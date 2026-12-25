@@ -31566,7 +31566,7 @@ MonoBehaviour:
     price: 2
     dailyLimit: 40
   - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
-    price: 4
+    price: 3
     dailyLimit: 25
   - item: {fileID: 11400000, guid: c0524f80d08591c4aaabc653ce78fb1e, type: 2}
     price: 20
@@ -70540,21 +70540,33 @@ MonoBehaviour:
   requiredWorkers: 3
   stages:
   - name: Foundation
-    dayShare: 0.25
+    dayShare: 0.5
     cost:
     - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
-      amount: 10
+      amount: 80
+    - item: {fileID: 11400000, guid: 3d61a24d0f4738247bfd18f9e28e3d9e, type: 2}
+      amount: 60
+    - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+      amount: 40
     visual: {fileID: 193247181}
   - name: Frame
-    dayShare: 0.3
+    dayShare: 0.7
     cost:
     - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
-      amount: 10
+      amount: 120
+    - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+      amount: 100
+    - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
+      amount: 30
     visual: {fileID: 93569006}
   - name: Deck
-    dayShare: 0.35
+    dayShare: 0.9
     cost:
     - item: {fileID: 11400000, guid: fafc5bc25a6d74e43a4b748d8cf838d6, type: 2}
+      amount: 160
+    - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
+      amount: 60
+    - item: {fileID: 11400000, guid: 5921556ca504d6743bbaf6f211a4427a, type: 2}
       amount: 10
     visual: {fileID: 721362708}
   hideWhenBuilt:
@@ -79781,6 +79793,7 @@ MonoBehaviour:
   displayName: Military management
   interactDistance: 3.5
   dischargeSeconds: 5
+  upgradeSeconds: 12
 --- !u!114 &912217379
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153378,7 +153391,7 @@ MonoBehaviour:
   tradeSeconds: 6
   buys:
   - item: {fileID: 11400000, guid: d22393a02d41e5e42bd6d305d8533782, type: 2}
-    price: 5
+    price: 3
     dailyLimit: 40
   - item: {fileID: 11400000, guid: d02fde2483547c340a12362810adf004, type: 2}
     price: 1
@@ -171546,6 +171559,7 @@ MonoBehaviour:
   displayName: Defensive management
   interactDistance: 3.5
   orderSeconds: 3
+  upgradeSeconds: 12
 --- !u!65 &1971133597
 BoxCollider:
   m_ObjectHideFlags: 0

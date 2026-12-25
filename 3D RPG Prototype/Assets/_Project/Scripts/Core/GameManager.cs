@@ -64,8 +64,8 @@ namespace _3DRPGPrototype
 
             state.population.civilians = config.startCivilians;
             state.population.soldiers = config.startSoldiers;
-            state.tonightRaidChance = config.baseRaidChance;
             state.prosperity = config.startProsperity;
+            state.tonightRaidChance = WarRules.RaidChance(config, state);
             state.unrest = config.startUnrest;
 
             state.storage = new Inventory(config.storageSlots);

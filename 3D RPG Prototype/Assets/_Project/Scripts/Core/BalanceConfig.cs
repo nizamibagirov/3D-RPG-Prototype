@@ -58,12 +58,26 @@ namespace _3DRPGPrototype
         [Min(1)] public int raidBaseEnemies = 15;                // enemies on day 1
         [Min(0f)] public float raidEnemiesPerDay = 2f;           // growth per day
         [Range(0f, 0.9f)] public float raidEnemyVariance = 0.25f; // random +- 25% of the enemy count
+        [Tooltip("The growth gets faster: this much times (day - 1) squared is added")]
+        [Min(0f)] public float raidEnemiesGrowth = 0.05f;
+
+        [Header("Raid rhythm")]
+        [Tooltip("No raids before this day")]
+        [Min(1)] public int firstRaidDay = 2;
+        [Tooltip("Every N-th day a big raid comes for sure (0 = never)")]
+        [Min(0)] public int bigRaidEveryDays = 5;
+        [Min(1f)] public float bigRaidMultiplier = 1.5f;            // a big raid has this many times more raiders
+        [Tooltip("The quiet days after a big raid: the best time to discharge soldiers and to build")]
+        [Min(0)] public int calmDaysAfterBigRaid = 2;
+        [Range(0f, 1f)] public float calmRaidChance = 0.35f;        // the raid chance is multiplied by this on the quiet days
 
         [Header("Battle")]
         [Range(0.01f, 0.5f)] public float killRate = 0.12f;      // share of the enemy killed per round (per unit)
         [Min(0.1f)] public float soldierPower = 1f;
         [Min(0.1f)] public float enemyPower = 1f;
         [Range(0f, 0.9f)] public float battleRandomness = 0.3f;  // random +-30% per round
+        [Tooltip("Share of the fallen soldiers who are only wounded when their gate held (they come back as conscripts)")]
+        [Range(0f, 1f)] public float woundedShare = 0.6f;
 
         [Header("Lost raid")]
         [Range(0f, 1f)] public float lootFraction = 0.4f;       // share of every stored item (scaled by surviving raiders)
@@ -136,6 +150,11 @@ namespace _3DRPGPrototype
         [Min(0)] public int soldierWagePerDay = 1;                  // gold per soldier per day
         [Min(1)] public int dischargeWageDays = 3;                  // discharging a soldier costs this many days of wages
         [Range(0f, 1f)] public float unpaidDesertionShare = 0.5f;   // share of the unpaid soldiers who desert
+        [Tooltip("Food per soldier per day (the civilians use Food Per Person Per Day)")]
+        [Min(0f)] public float soldierFoodPerDay = 1.25f;
+        [Tooltip("What a soldier wears: a part of it returns to the storage when he is discharged")]
+        public ItemData[] soldierEquipment;
+        [Range(0f, 1f)] public float equipmentReturnShare = 0.8f;
 
         [Header("Defense")]
         [Tooltip("Items that can be deployed at a gate")]
@@ -145,6 +164,15 @@ namespace _3DRPGPrototype
         [Range(0f, 0.95f)] public float maxEnemyPowerReduction = 0.6f;
         [Tooltip("How unevenly the raiders split between the gates (0 = always half and half)")]
         [Range(0f, 0.9f)] public float raidGateSplitSpread = 0.25f;
+        [Tooltip("Share of the deployed items that is lost every day, even without a raid")]
+        [Range(0f, 1f)] public float dailyDefenseWear = 0.15f;
+
+        [Header("Upgrades (the price is multiplied by the number of the level)")]
+        [Min(0)] public int maxUpgradeLevel = 5;
+        [Range(0f, 1f)] public float weaponPowerPerLevel = 0.2f;    // +20% soldiers' power per level
+        public ItemAmount[] weaponUpgradeCost;
+        [Min(0f)] public float wallPointsPerLevel = 20f;            // defense points for every gate, they never wear out
+        public ItemAmount[] wallUpgradeCost;
 
         [Header("Final assault")]
         [Tooltip("Supplies the army takes from the storage (cannons, iron, food...")]
@@ -156,6 +184,17 @@ namespace _3DRPGPrototype
         [Min(1)] public int enemyBaseDefenders = 150;                   // defenders of the enemy village on day 1
         [Min(0f)] public float enemyDefendersPerDay = 2f;               // growth per day
         [Min(0.1f)] public float enemyVillagePower = 1.2f;              // the enemy fights from behind walls
+
+        [Header("The enemy village grows")]
+        [Tooltip("The growth gets faster: this much times (day - 1) squared is added to the defenders")]
+        [Min(0f)] public float enemyDefendersGrowth = 0.03f;
+        [Tooltip("The enemy village gets a new level every N days (0 = never)")]
+        [Min(0)] public int enemyLevelEveryDays = 5;
+        [Range(0f, 1f)] public float enemyPowerPerLevel = 0.12f;            // +12% power of every enemy per level
+        [Tooltip("Share of the raiders killed at our gates that the enemy village can not replace")]
+        [Range(0f, 1f)] public float raidKillsWeakenVillage = 0.3f;
+        [Tooltip("How much smaller the raids get when the enemy village is almost empty")]
+        [Range(0f, 1f)] public float weakVillageRaidCut = 0.4f;
 
         [Header("Game end")]
         [Tooltip("The village falls when the people are fewer than this")]
