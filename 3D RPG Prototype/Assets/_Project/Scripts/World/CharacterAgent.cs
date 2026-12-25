@@ -34,6 +34,7 @@ namespace _3DRPGPrototype
 
         public AgentState State { get; private set; } = AgentState.Idle;
         public IJob CurrentJob => job;
+        public Interactable Target => target;             // what he goes to or works on (can be null)
 
         private void Awake()
         {

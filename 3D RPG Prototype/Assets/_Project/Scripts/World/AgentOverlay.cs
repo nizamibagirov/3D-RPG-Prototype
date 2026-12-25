@@ -11,6 +11,7 @@ namespace _3DRPGPrototype
         const float HeadHeight = 2.2f;
 
         CharacterAgent agent;
+        CharacterActions actions;       // the model can stand a little away from the character (cutting a tree)
         Camera cam;
         AgentLabelView label;
         RectTransform labelRect;
@@ -21,6 +22,7 @@ namespace _3DRPGPrototype
         void Awake()
         {
             agent = GetComponent<CharacterAgent>();
+            actions = GetComponentInChildren<CharacterActions>();
             cam = Camera.main;
         }
 
@@ -49,7 +51,9 @@ namespace _3DRPGPrototype
             if (label == null) return;
             if (cam == null) cam = Camera.main;
 
-            Vector3 screen = cam != null ? cam.WorldToScreenPoint(transform.position + Vector3.up * HeadHeight) : Vector3.back;
+            Vector3 head = transform.position + Vector3.up * HeadHeight;
+            if (actions != null) head += actions.Offset;
+            Vector3 screen = cam != null ? cam.WorldToScreenPoint(head) : Vector3.back;
             bool visible = cam != null && screen.z > 0f && agent.Inventory != null;       // not behind the camera
 
             UIHelper.SetActive(label.gameObject, visible);
